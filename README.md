@@ -7,7 +7,7 @@ Proyecto integrador del Diploma de Ingeniería de Software con IA. **Todos los d
 | Entrega | Estado |
 |---|---|
 | Especificación, prototipo, arquitectura, ADR, contrato v0 | listo |
-| Frontend (React) | en curso: fase 2 de 5 (menú por rol, tablero y lista) |
+| Frontend (React) | en curso: fase 3 de 5 (tablero y lista, registro, edición y borradores) |
 | Backend (Spring Boot + PostgreSQL) | pendiente |
 | Consultas en lenguaje natural | pendiente |
 | Agentes | pendiente |

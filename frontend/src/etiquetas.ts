@@ -22,6 +22,13 @@ export const TIPOS: Record<Esquemas['TipoOportunidad'], string> = {
   REFRIGERACION: 'Refrigeración',
   OTROS: 'Otros',
 }
+export const TIPOS_PROYECTO: Record<Esquemas['TipoProyecto'], string> = {
+  SUMINISTRO: 'Suministro',
+  SUMINISTRO_E_INSTALACION: 'Suministro e instalación',
+}
+
+/** Fecha local de hoy, YYYY-MM-DD. */
+export const hoy = () => new Date().toLocaleDateString('sv')
 
 export const GRUPOS = {
   abiertas: ['OPORTUNIDAD', 'OBSERVADO', 'TRABAJANDO', 'ATENDIDO', 'ENVIADO'],

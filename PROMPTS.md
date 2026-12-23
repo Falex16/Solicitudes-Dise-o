@@ -21,3 +21,4 @@
 | Actualiza React Router a la 7 y comprueba el móvil en cada fase | `react-router` 7.18.8; 0 avisos de `npm audit` en la aplicación | Decisión humana: no esperar a la fase 5 para el móvil ni aceptar los avisos |
 | Fase 2: tablero y lista (HU2) | Filtros en la URL, búsqueda, orden, semáforo, cerradas y borradores | Corregido tras revisar en móvil: la lista desbordaba la página y el menú ocupaba demasiado |
 | Quita el inicio de sesión: entrada directa y "Ver como" | Modo demostración en `frontend/src/demo/`, ADR-0002, contrato 0.3.0, SPEC v1.2 | Decisión humana: la identidad vendrá de GESTOR; los permisos se siguen validando en el servidor |
+| Fase 3: registro, edición y borradores (HU1, HU3 CA3) | Formulario único para registrar, descartar, borradores y corregir; detalle mínimo con historial | Corregido tras probar en Chrome: campos que sobresalían en móvil y el texto "Sin archivos seleccionados" con archivos ya adjuntos |

@@ -15,6 +15,9 @@ const ESPERAN: Record<Esquemas['Rol'], Esquemas['Estado'][]> = {
   GERENCIA: [],
 }
 
+/** Un borrador se abre para seguir completándolo. */
+const enlace = (s: Resumen) => `/solicitudes/${s.id}${s.estado === 'BORRADOR' ? '/editar' : ''}`
+
 const nombresTipos = (s: Resumen) => (s.tipos_oportunidad ?? []).map((t) => TIPOS[t])
 
 // Estado y prioridad se ordenan por su posición, no alfabéticamente. Lo vacío va al final.
@@ -218,7 +221,7 @@ function Tablero({ filas, grupo }: { filas: Resumen[]; grupo: Grupo }) {
               <span>{propias.length}</span>
             </h2>
             {propias.map((s) => (
-              <Link className="tile" key={s.id} to={`/solicitudes/${s.id}`} draggable={false}>
+              <Link className="tile" key={s.id} to={enlace(s)} draggable={false}>
                 <span className="small mut">{s.codigo ?? 'Sin código'}</span>
                 <strong>{s.proyecto ?? 'Sin nombre'}</strong>
                 <span className="small">{s.cliente_nombre}</span>
@@ -280,7 +283,7 @@ function Lista(p: { filas: Resumen[]; columna: string; descendente: boolean; alO
               </td>
               <td>{s.ingeniero?.nombre}</td>
               <td>
-                <Link className="btn" to={`/solicitudes/${s.id}`} aria-label={`Ver ${s.codigo ?? s.proyecto ?? 'borrador'}`}>
+                <Link className="btn" to={enlace(s)} aria-label={`Ver ${s.codigo ?? s.proyecto ?? 'borrador'}`}>
                   Ver
                 </Link>
               </td>

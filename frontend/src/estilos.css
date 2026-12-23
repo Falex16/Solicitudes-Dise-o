@@ -61,3 +61,12 @@ aside .brand{margin:0}aside label{margin:0 8px 2px}
 aside nav{order:1;grid-column:1/-1;display:flex;gap:4px}aside a{padding:8px 10px}
 .filters input[type=search]{flex:1 1 100%}
 }
+.field>label,.field>legend{font-weight:600;padding:0}fieldset.field{border:0;margin:0;padding:0;min-width:0}
+.field legend .mut,.field label .mut{font-weight:400}.field legend{margin-bottom:4px}
+.grid>*{min-width:0}.field input:not([type=checkbox],[type=radio]),.field select,.field textarea{min-width:0;max-width:100%}
+.casillas{display:flex;flex-wrap:wrap;gap:6px 16px}.malo{color:var(--bad)}
+[aria-invalid]{border-color:var(--bad)}input[readonly]{background:var(--bg)}
+.drop input{border:0;max-width:100%;color:transparent}.drop input::file-selector-button{color:var(--ink,#111)}.archivos{list-style:none;padding:0;margin:8px 0 0}.file{align-items:center;gap:8px;overflow-wrap:anywhere}
+.botones{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.enlace{border:0;background:none;padding:0;color:var(--info);text-decoration:underline;cursor:pointer}
+dl>div{display:contents}dd{overflow-wrap:anywhere;white-space:pre-line}
+@media(max-width:560px){dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}}

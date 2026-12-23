@@ -155,7 +155,7 @@ function largo(campos: Campos, valores: Record<string, string>, limites: Record<
 
 /** Los archivos vacíos que envía un formulario sin selección se ignoran. */
 function leerArchivos(fd: FormData, k: string, campos: Campos) {
-  const archivos = fd.getAll(k).filter((a): a is File => a instanceof File && (a.size > 0 || a.name !== ''))
+  const archivos = fd.getAll(k).filter((a): a is File => typeof a !== 'string' && (a.size > 0 || a.name !== ''))
   if (archivos.some((a) => !EXTENSIONES.test(a.name))) campos[k] = 'Solo se aceptan PDF, imágenes y archivos de Office.'
   else if (archivos.some((a) => a.size > MAX_ARCHIVO)) campos[k] = 'Cada archivo puede pesar hasta 10 MB.'
   return archivos

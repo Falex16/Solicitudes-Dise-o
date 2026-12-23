@@ -1,16 +1,9 @@
 import { Link, useRoutes } from 'react-router'
 import { Marco, SoloEjecutivo } from './components/Marco'
 import { AccesoDemo, VerComo } from './demo/ModoDemo'
+import { Detalle } from './pages/Detalle'
+import { Edicion, Registro } from './pages/Registro'
 import { Solicitudes } from './pages/Solicitudes'
-
-const EnConstruccion = ({ titulo }: { titulo: string }) => (
-  <>
-    <header>
-      <h1>{titulo}</h1>
-    </header>
-    <div className="card empty">Esta pantalla se construye en una fase posterior.</div>
-  </>
-)
 
 const NoEncontrada = () => (
   <>
@@ -35,9 +28,12 @@ export const App = () =>
         { path: '/', element: <Solicitudes /> },
         {
           element: <SoloEjecutivo />,
-          children: [{ path: '/solicitudes/nueva', element: <EnConstruccion titulo="Nueva solicitud" /> }],
+          children: [
+            { path: '/solicitudes/nueva', element: <Registro /> },
+            { path: '/solicitudes/:id/editar', element: <Edicion /> },
+          ],
         },
-        { path: '/solicitudes/:id', element: <EnConstruccion titulo="Detalle de la solicitud" /> },
+        { path: '/solicitudes/:id', element: <Detalle /> },
         { path: '*', element: <NoEncontrada /> },
       ],
     },
