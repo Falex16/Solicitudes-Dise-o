@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Control de Solicitudes de Diseño
-  version: 0.4.0
+  version: 0.5.0
   description: >
     Montos en céntimos, fechas YYYY-MM-DD, enumeraciones en MAYÚSCULAS. Sesión por cookie,
     abierta en modo demostración con POST /sesion y, tras la migración, por GESTOR (ADR-0002);
@@ -244,7 +244,9 @@ components:
         tipos_oportunidad: { type: array, items: { $ref: '#/components/schemas/TipoOportunidad' } }
     Cliente:
       type: object
-      description: Los datos vacíos de un cliente del ERP se pueden completar al guardar una solicitud; los demás no cambian.
+      description: >
+        En un cliente existente, documento y nombre no cambian; sector, correo y telefono se corrigen al
+        guardar una solicitud. Pendiente para GESTOR: si esa corrección también actualiza el ERP.
       required: [numero_documento, nombre]
       properties:
         numero_documento: { type: string }
@@ -265,7 +267,7 @@ components:
       properties:
         borrador: { type: boolean, default: false }
         cliente_numero_documento: { type: string }
-        cliente_nombre: { type: string, description: Obligatorio si el cliente es nuevo }
+        cliente_nombre: { type: string, description: Obligatorio si el cliente es nuevo; se ignora si ya existe }
         cliente_sector: { type: string, description: Uno de GET /sectores }
         cliente_correo: { type: string, format: email }
         cliente_telefono: { type: string, description: De 6 a 15 dígitos, pattern: '^\+?([ ()-]*[0-9]){6,15}[ ()-]*$' }

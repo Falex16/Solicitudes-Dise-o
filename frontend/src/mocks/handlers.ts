@@ -188,8 +188,8 @@ async function guardarSolicitud({ request, usuario: u }: Contexto, previa?: Soli
   const archivos = leerArchivos(fd, 'archivos', campos)
   const cliente = bd.clientes.find((c) => c.numero_documento === v.cliente_numero_documento)
 
-  // Lo que el ERP ya tiene no se cambia; lo que le falta se completa.
-  const editables = DATOS_CLIENTE.filter((k) => cliente?.origen !== 'ERP' || !cliente[k])
+  // En un cliente existente el nombre no se cambia; los demás datos se pueden corregir.
+  const editables = DATOS_CLIENTE.filter((k) => !cliente || k !== 'nombre')
 
   largo(campos, v, { proyecto: 150, asunto: 150, descripcion: 4000, observaciones: 2000 })
   if (!/^(\d{8}|\d{11})$/.test(v.cliente_numero_documento))

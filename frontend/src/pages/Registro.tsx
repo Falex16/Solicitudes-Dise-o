@@ -97,9 +97,8 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
 
   const busqueda = useCliente(v.numero)
   const cliente = busqueda.data
-  const delErp = cliente?.origen === 'ERP'
-  /** Lo que ya tiene el ERP no se edita; lo que le falta se puede completar. */
-  const fijo = (k: DatoCliente) => delErp && !!cliente[k]
+  /** En un cliente existente el nombre no se cambia; los demás datos se pueden corregir. */
+  const fijo = (k: DatoCliente) => k === 'nombre' && !!cliente
   const datoCliente = (k: DatoCliente) => (fijo(k) ? undefined : datosCliente[k]) ?? cliente?.[k] ?? ''
   const marcasDe = (tipos: Valores['tipos']) => p.marcas.filter((m) => m.tipos_oportunidad.some((t) => tipos.includes(t))).map((m) => m.nombre)
   // HU1 CA3: con un solo ingeniero activo, ya viene elegido.
@@ -125,8 +124,8 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
     else if (!datoCliente('nombre').trim()) e.cliente_nombre = 'Es un cliente nuevo: ingresa su nombre.'
     const correo = datoCliente('correo').trim()
     const telefono = datoCliente('telefono').trim()
-    if (correo && !fijo('correo') && !CORREO.test(correo)) e.cliente_correo = 'Ingresa un correo válido.'
-    if (telefono && !fijo('telefono') && !TELEFONO.test(telefono)) e.cliente_telefono = 'Ingresa un teléfono válido, de 6 a 15 dígitos.'
+    if (correo && !CORREO.test(correo)) e.cliente_correo = 'Ingresa un correo válido.'
+    if (telefono && !TELEFONO.test(telefono)) e.cliente_telefono = 'Ingresa un teléfono válido, de 6 a 15 dígitos.'
     if (modo === 'borrador') return e
     const obligatorios = descartar
       ? { proyecto: v.proyecto, descripcion: v.descripcion, motivo_descarte: v.motivo }
@@ -241,8 +240,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
   const ayudaCliente = !DOCUMENTO.test(v.numero) ? 'Se buscará en el ERP (simulado).'
     : busqueda.isPending ? 'Buscando…'
     : busqueda.isError ? 'No se pudo buscar el cliente.'
-    : delErp ? (DATOS_CLIENTE.every(fijo) ? 'Encontrado en el ERP.' : 'Encontrado en el ERP. Completa los datos que le faltan.')
-    : cliente ? 'Cliente ya registrado: puedes corregir sus datos.'
+    : cliente ? `${cliente.origen === 'ERP' ? 'Encontrado en el ERP' : 'Cliente ya registrado'}. Puedes corregir sector, correo y teléfono.`
     : 'No existe en el ERP: se registrará como cliente nuevo.'
   function ponerCliente(k: DatoCliente, valor: string) {
     setDatosCliente((d) => ({ ...d, [k]: valor }))
@@ -328,20 +326,16 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
           )}
         </Campo>
         {campoCliente('nombre', 'Razón social o nombre')}
-        {fijo('sector') ? (
-          campoCliente('sector', 'Sector')
-        ) : (
-          <Campo titulo="Sector" opcional={descartar} error={errores.cliente_sector}>
-            {(a) => (
-              <select {...a} value={datoCliente('sector')} onChange={(e) => ponerCliente('sector', e.target.value)}>
-                <option value="">Elige un sector</option>
-                {p.sectores.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            )}
-          </Campo>
-        )}
+        <Campo titulo="Sector" opcional={descartar} error={errores.cliente_sector}>
+          {(a) => (
+            <select {...a} value={datoCliente('sector')} onChange={(e) => ponerCliente('sector', e.target.value)}>
+              <option value="">Elige un sector</option>
+              {p.sectores.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          )}
+        </Campo>
         {campoCliente('correo', 'Correo del cliente', 'email')}
         {campoCliente('telefono', 'Teléfono', 'tel')}
         <Campo titulo="Tipo de proyecto" opcional={descartar} error={errores.tipo_proyecto}>

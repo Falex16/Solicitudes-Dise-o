@@ -39,7 +39,7 @@ async function completar(u: UserEvent, proyecto: string) {
 test('CA1, CA2 y CA4: registra con un cliente del ERP y obtiene código', async () => {
   const u = abrir('/solicitudes/nueva')
   await escribirCliente(u, '20100000001')
-  expect(await screen.findByText('Encontrado en el ERP.')).toBeTruthy()
+  expect(await screen.findByText(/^Encontrado en el ERP/)).toBeTruthy()
   const nombre = await campo(NOMBRE)
   expect(nombre.value).toBe('Clínica Santa Lucía SAC')
   expect(nombre.readOnly).toBe(true)
@@ -135,7 +135,7 @@ test('CA5: guarda un borrador incompleto, lo retoma, no duplica archivos y lo re
   await u.click(screen.getByRole('link', { name: '← Volver' }))
   await u.click(await screen.findByRole('link', { name: /Taller sur/ }))
   expect((await campo('Nombre del proyecto')).value).toBe('Taller sur')
-  await waitFor(() => expect(screen.getByText('Encontrado en el ERP.')).toBeTruthy())
+  await waitFor(() => expect(screen.getByText(/^Encontrado en el ERP/)).toBeTruthy())
   await u.selectOptions(await campo('Tipo de proyecto'), 'Suministro')
   await u.click(screen.getByLabelText('Ventilación Mecánica'))
   await u.click(screen.getByLabelText('S&P'))
@@ -171,7 +171,7 @@ test('HU3 CA3: corrige una observada, cambia su archivo y la reenvía', async ()
   const u = abrir(`/solicitudes/${s.id}`, ANA)
   await u.click(await screen.findByRole('link', { name: 'Corregir y reenviar' }))
   expect(await screen.findByText(/Falta el plano de planta con medidas/)).toBeTruthy()
-  await waitFor(() => expect(screen.getByText('Encontrado en el ERP.')).toBeTruthy())
+  await waitFor(() => expect(screen.getByText(/^Encontrado en el ERP/)).toBeTruthy())
   await pulsar(u, 'Quitar Plano_general.pdf')
   await pulsar(u, 'Quitar Especificaciones.xlsx')
   await u.upload(await campo(ARCHIVOS), plano('Planta_medidas.pdf'))
@@ -183,7 +183,7 @@ test('HU3 CA3: corrige una observada, cambia su archivo y la reenvía', async ()
 test('si el reenvío falla tras guardar, avisa y al reintentar no duplica el archivo', async () => {
   const s = por('Cámara de conservación')!
   const u = abrir(`/solicitudes/${s.id}/editar`)
-  await waitFor(() => expect(screen.getByText('Encontrado en el ERP.')).toBeTruthy())
+  await waitFor(() => expect(screen.getByText(/^Encontrado en el ERP/)).toBeTruthy())
   servidor.use(http.post('*/api/solicitudes/:id/acciones', () => HttpResponse.json({ codigo: 'X', mensaje: 'No disponible.' }, { status: 500 }), { once: true }))
   await u.upload(await campo(ARCHIVOS), plano('Extra.pdf'))
   await pulsar(u, 'Guardar y reenviar')
@@ -205,17 +205,18 @@ test('el Ingeniero ve el detalle sin botón de edición', async () => {
   expect(screen.queryByRole('link', { name: /Corregir|Editar/ })).toBeNull()
 })
 
-test('CA1: permite completar solo lo que le falta a un cliente del ERP', async () => {
+test('CA1: completa y corrige los datos de un cliente del ERP, salvo el nombre', async () => {
   const u = abrir('/solicitudes/nueva')
   await escribirCliente(u, '20100000005')
-  expect(await screen.findByText(/Completa los datos que le faltan/)).toBeTruthy()
-  expect((await campo('Correo del cliente')).readOnly).toBe(true)
-  expect((await campo('Teléfono')).readOnly).toBe(false)
+  expect((await campo(NOMBRE)).readOnly).toBe(true)
+  await u.clear(await campo('Correo del cliente'))
+  await u.type(await campo('Correo del cliente'), 'obras@costaserena.test')
   await u.selectOptions(await campo('Sector'), 'Horeca')
   await u.type(await campo('Teléfono'), '01 555 0105')
   await completar(u, 'Restaurante')
   await pulsar(u, 'Registrar solicitud')
   expect(await screen.findByRole('heading', { name: 'SOL-0013 · Restaurante' })).toBeTruthy()
+  expect(por('Restaurante')!.cliente).toMatchObject({ sector: 'Horeca', correo: 'obras@costaserena.test', telefono: '01 555 0105' })
 })
 
 test('CA6: las marcas dependen de los tipos y se quitan con ellos', async () => {

@@ -653,7 +653,7 @@ export interface components {
             nombre: string;
             tipos_oportunidad: components["schemas"]["TipoOportunidad"][];
         };
-        /** @description Los datos vacíos de un cliente del ERP se pueden completar al guardar una solicitud; los demás no cambian. */
+        /** @description En un cliente existente, documento y nombre no cambian; sector, correo y telefono se corrigen al guardar una solicitud. Pendiente para GESTOR: si esa corrección también actualiza el ERP. */
         Cliente: {
             numero_documento: string;
             nombre: string;
@@ -669,7 +669,7 @@ export interface components {
             /** @default false */
             borrador: boolean;
             cliente_numero_documento: string;
-            /** @description Obligatorio si el cliente es nuevo */
+            /** @description Obligatorio si el cliente es nuevo; se ignora si ya existe */
             cliente_nombre?: string;
             /** @description Uno de GET /sectores */
             cliente_sector?: string;

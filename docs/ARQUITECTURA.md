@@ -47,3 +47,4 @@ Sesión con cookie y CSRF; 401 sin sesión y 403 sin permiso; permisos por rol y
 - Simulados: ERP de clientes, envío de correo e identidad del usuario.
 - La demostración no debe publicarse en internet: cualquiera podría elegir cualquier rol.
 - Falta definir con GESTOR cómo comparte su sesión y cómo se asigna el rol a cada usuario del ERP.
+- Falta definir con GESTOR si corregir el sector, correo o teléfono de un cliente también actualiza el ERP. Hoy solo cambia en este sistema.

@@ -137,9 +137,11 @@ test('las marcas deben corresponder a los tipos elegidos', async () => {
   expect(await con(['OTROS'], ['LG'])).toEqual(['marcas', 'tipos_oportunidad'])
 })
 
-test('completa lo que le falta a un cliente del ERP sin cambiar lo que ya tiene', async () => {
+test('completa y corrige los datos de un cliente existente, pero no su nombre', async () => {
   const incompleto = { ...NUEVA, archivos: pdf(), cliente_numero_documento: '20100000005' }
   expect(await campos(incompleto)).toEqual(['cliente_sector', 'cliente_telefono'])
-  const ok = await registrar({ ...incompleto, cliente_nombre: 'Otro nombre', cliente_sector: 'Horeca', cliente_telefono: '01 555 0105' })
-  expect(ok.cuerpo.cliente).toMatchObject({ nombre: 'Hotel Costa Serena SAC', sector: 'Horeca', telefono: '01 555 0105' })
+  const ok = await registrar({ ...incompleto, cliente_nombre: 'Otro nombre', cliente_sector: 'Horeca', cliente_correo: 'obras@costaserena.test', cliente_telefono: '01 555 0105' })
+  expect(ok.cuerpo.cliente).toMatchObject({ nombre: 'Hotel Costa Serena SAC', sector: 'Horeca', correo: 'obras@costaserena.test', telefono: '01 555 0105' })
+  // Un dato vacío no borra el guardado.
+  expect((await registrar({ ...incompleto, archivos: pdf() })).cuerpo.cliente.telefono).toBe('01 555 0105')
 })

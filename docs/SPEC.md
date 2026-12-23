@@ -1,6 +1,6 @@
 # SPEC · Control de Solicitudes de Diseño
 
-Caso propio (Camino B) · Autor: Fabrizio Peña · Versión: v1.3 · Fecha: 23-dic-2026
+Caso propio (Camino B) · Autor: Fabrizio Peña · Versión: v1.4 · Fecha: 23-dic-2026
 
 > Datos ficticios. Este documento manda: si el código y la SPEC no coinciden, se corrige uno de los dos a propósito.
 
@@ -24,7 +24,7 @@ El rol decide lo que cada uno puede hacer, y siempre lo valida el servidor.
 
 ### HU1 · Registrar solicitud
 Como Ejecutivo Comercial quiero registrar el requerimiento de un cliente para que Ingeniería lo atienda.
-- CA1: busco al cliente por DNI o RUC; si existe se completan sus datos y si no, lo registro. Si a un cliente del ERP le falta algún dato, puedo completarlo.
+- CA1: busco al cliente por DNI o RUC; si existe se completan sus datos y si no, lo registro. En un cliente existente, documento y nombre no cambian, pero puedo completar o corregir sector, correo y teléfono.
 - CA2: para registrar como oportunidad, corregir o reenviar, todo es obligatorio excepto observaciones: del cliente, documento, nombre, sector, correo y teléfono; de la solicitud, proyecto, tipo de proyecto, tipos de oportunidad, marcas, ingeniero, fecha requerida, prioridad, asunto, descripción y al menos un archivo. Cada dato que falta se marca con su mensaje.
 - CA3: si hay un solo ingeniero activo, aparece preseleccionado.
 - CA4: al registrar obtiene el código `SOL-0001` y el estado `OPORTUNIDAD`; si la evaluación es descarte, exige solo cliente (documento y nombre), proyecto, descripción y motivo, y queda `DESCARTADO`.
