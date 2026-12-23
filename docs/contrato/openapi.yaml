@@ -1,10 +1,11 @@
 openapi: 3.0.3
 info:
   title: Control de Solicitudes de Diseño
-  version: 0.1.0
+  version: 0.2.0
   description: >
     Montos en céntimos, fechas YYYY-MM-DD, enumeraciones en MAYÚSCULAS. Sesión por cookie;
-    las escrituras exigen la cabecera X-XSRF-TOKEN. GERENCIA recibe 403 en toda escritura.
+    las escrituras exigen la cabecera X-XSRF-TOKEN con el valor de la cookie XSRF-TOKEN (legible por
+    JavaScript, la entrega el servidor al iniciar sesión); POST /sesion está exento. GERENCIA recibe 403 en toda escritura.
     Una transición no permitida responde 409.
 servers:
   - url: /api
@@ -36,6 +37,12 @@ paths:
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Usuario' } } } } }
 
+  /marcas:
+    get:
+      summary: Catálogo de marcas
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { type: string } } } } }
+
   /clientes/{numero_documento}:
     get:
       summary: Buscar cliente (ERP simulado)
@@ -51,7 +58,16 @@ paths:
       parameters:
         - { name: q, in: query, schema: { type: string } }
         - { name: tipo, in: query, schema: { $ref: '#/components/schemas/TipoOportunidad' } }
-        - { name: estado, in: query, schema: { type: array, items: { $ref: '#/components/schemas/Estado' } } }
+        - name: estado
+          in: query
+          description: Sin valor devuelve todas menos BORRADOR. Los borradores solo los ve su dueño.
+          schema: { type: array, items: { $ref: '#/components/schemas/Estado' } }
+        - name: alcance
+          in: query
+          description: >
+            MIAS = las del ejecutivo dueño o del ingeniero asignado.
+            Sin valor, TODAS para GERENCIA y MIAS para los demás.
+          schema: { type: string, enum: [MIAS, TODAS] }
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SolicitudResumen' } } } } }
     post:
@@ -77,6 +93,14 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
         '422': { $ref: '#/components/responses/Error' }
+
+    delete:
+      summary: Eliminar un borrador (solo su dueño)
+      responses:
+        '204': { description: Eliminado }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
 
   /solicitudes/{id}/acciones:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
@@ -195,6 +219,10 @@ components:
     TipoOportunidad: { type: string, enum: [VRF_VRV, VENTILACION_MECANICA, REFRIGERACION, OTROS] }
     TipoProyecto: { type: string, enum: [SUMINISTRO, SUMINISTRO_E_INSTALACION] }
     Motivo: { type: string, enum: [PRECIO, PLAZO, COMPETENCIA, SIN_RESPUESTA, OTRO] }
+    AccionPermitida:
+      type: string
+      description: Lo que el usuario actual puede hacer con la solicitud en su estado actual
+      enum: [EDITAR, ELIMINAR_BORRADOR, ATENDER, OBSERVAR, REENVIAR, REGISTRAR_SELECCION, MODIFICAR_SELECCION, ELIMINAR_SELECCION, COTIZAR, REGISTRAR_RESULTADO, DESCARTAR, REASIGNAR]
     Semaforo: { type: string, enum: [VENCIDA, POR_VENCER, A_TIEMPO] }
     Credenciales:
       type: object
@@ -216,7 +244,10 @@ components:
         origen: { type: string, enum: [ERP, NUEVO] }
     SolicitudNueva:
       type: object
-      description: Con borrador=true solo se exige cliente.
+      description: >
+        Con borrador=true solo se exige cliente. Con evaluacion=DESCARTAR se exigen cliente, proyecto,
+        descripcion y motivo_descarte. En los demás casos, todo lo obligatorio de la SPEC (HU1 CA2).
+        En PUT, borrador=false registra el borrador.
       required: [cliente_numero_documento]
       properties:
         borrador: { type: boolean, default: false }
@@ -304,8 +335,9 @@ components:
                   usuario: { type: string }
                   fecha_hora: { type: string, format: date-time }
                   motivo: { type: string, nullable: true }
+                  comentario: { type: string, nullable: true, description: Comentario del resultado }
             revisiones: { type: array, items: { $ref: '#/components/schemas/SolicitudResumen' } }
-            acciones_permitidas: { type: array, items: { type: string } }
+            acciones_permitidas: { type: array, items: { $ref: '#/components/schemas/AccionPermitida' } }
     Error:
       type: object
       required: [codigo, mensaje]

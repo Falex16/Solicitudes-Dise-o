@@ -1,6 +1,6 @@
 # SPEC · Control de Solicitudes de Diseño
 
-Caso propio (Camino B) · Autor: Fabrizio Peña · Versión: v1 · Fecha: 23-dic-2026
+Caso propio (Camino B) · Autor: Fabrizio Peña · Versión: v1.1 · Fecha: 23-dic-2026
 
 > Datos ficticios. Este documento manda: si el código y la SPEC no coinciden, se corrige uno de los dos a propósito.
 
@@ -24,19 +24,19 @@ Inicio de sesión con usuarios ficticios de prueba, uno o más por rol.
 ### HU1 · Registrar solicitud
 Como Ejecutivo Comercial quiero registrar el requerimiento de un cliente para que Ingeniería lo atienda.
 - CA1: busco al cliente por DNI o RUC; si existe se completan sus datos y si no, lo registro.
-- CA2: cliente, nombre del proyecto, asunto, descripción, ingeniero, fecha requerida, prioridad y al menos un archivo son obligatorios.
+- CA2: cliente, nombre del proyecto, asunto, descripción, ingeniero, fecha requerida, prioridad y al menos un archivo son obligatorios para registrar como oportunidad.
 - CA3: si hay un solo ingeniero activo, aparece preseleccionado.
-- CA4: al registrar obtiene el código `SOL-0001` y el estado `OPORTUNIDAD`; si la evaluación es descarte, exige motivo y queda `DESCARTADO`.
-- CA5: puedo guardar un borrador, visible solo para mí y sin código.
+- CA4: al registrar obtiene el código `SOL-0001` y el estado `OPORTUNIDAD`; si la evaluación es descarte, exige solo cliente, proyecto, descripción y motivo, y queda `DESCARTADO`.
+- CA5: puedo guardar un borrador, visible solo para mí y sin código; puedo completarlo y registrarlo, o eliminarlo.
 
 ### HU2 · Ver solicitudes en tablero y lista
 Como usuario quiero ver las solicitudes en tablero o en lista para saber qué está pendiente y atrasado.
 - CA1: un botón cambia entre Tablero y Lista; ambas usan los mismos filtros.
-- CA2: el tablero tiene columnas `OPORTUNIDAD`, `OBSERVADO`, `TRABAJANDO`, `ATENDIDO` y `ENVIADO`; las cerradas se ven con un filtro.
+- CA2: el tablero tiene columnas `OPORTUNIDAD`, `OBSERVADO`, `TRABAJANDO`, `ATENDIDO` y `ENVIADO`; las cerradas se ven con el filtro "Ver cerradas" y mis borradores con "Mis borradores" (solo Ejecutivo).
 - CA3: las tarjetas no se arrastran; al abrirlas se llega al detalle.
 - CA4: cada solicitud muestra semáforo con texto: vencida, por vencer (2 días o menos) o a tiempo.
 - CA5: la lista permite buscar por código, cliente o proyecto, filtrar y ordenar.
-- CA6: el Ingeniero ve por defecto las asignadas a él; el Ejecutivo, las suyas; Gerencia, todas.
+- CA6: el Ingeniero ve por defecto las asignadas a él; el Ejecutivo, las suyas; Gerencia, todas. Un filtro cambia entre "Mis solicitudes" y "Todas".
 
 ### HU3 · Atender o devolver la solicitud
 Como Ingeniero de Diseño quiero atender la solicitud o devolverla para no trabajar con información incompleta.
@@ -56,12 +56,12 @@ Como Ejecutivo Comercial quiero registrar y enviar la cotización para responder
 ### HU5 · Registrar resultado y revisiones
 Como Ejecutivo Comercial quiero registrar la respuesta del cliente para cerrar la oportunidad o revisarla.
 - CA1: desde `ENVIADO`: `ADJUDICADO`, `PERDIDO` o `REVISION`.
-- CA2: `PERDIDO` exige motivo.
+- CA2: `PERDIDO` exige motivo; el comentario es opcional y queda en el historial junto al motivo.
 - CA3: `REVISION` deja la original en ese estado y crea `SOL-0001-R2` en `OPORTUNIDAD`, con los datos y archivos copiados.
 
 ### HU6 · Detalle, historial y control
 Como usuario quiero ver todo sobre una solicitud en una página para no depender del correo.
-- CA1: muestra barra de avance, datos, archivos, selección, cotización, revisiones e historial con usuario y fecha.
+- CA1: muestra barra de avance, datos, archivos, selección, cotización, revisiones e historial con usuario, fecha, motivo y comentario.
 - CA2: un solo botón principal según estado y rol.
 - CA3: el Ejecutivo dueño puede descartar (con motivo) y reasignar, mientras no esté cerrada.
 - CA4: Gerencia no tiene acciones; el servidor rechaza cualquier intento con 403.
@@ -71,6 +71,9 @@ Como usuario quiero ver todo sobre una solicitud en una página para no depender
 | Desde | Acción | Quién | Hacia |
 |---|---|---|---|
 | (nuevo) | Registrar / registrar como descarte | Ejecutivo | `OPORTUNIDAD` / `DESCARTADO` |
+| (nuevo) | Guardar borrador | Ejecutivo | `BORRADOR` |
+| `BORRADOR` | Registrar / registrar como descarte | Ejecutivo dueño | `OPORTUNIDAD` / `DESCARTADO` |
+| `BORRADOR` | Eliminar | Ejecutivo dueño | (se borra) |
 | `OPORTUNIDAD` | Atender | Ingeniero | `TRABAJANDO` |
 | `OPORTUNIDAD`, `TRABAJANDO` | Observar | Ingeniero | `OBSERVADO` |
 | `OBSERVADO` | Reenviar | Ejecutivo | `OPORTUNIDAD` |
@@ -78,9 +81,10 @@ Como usuario quiero ver todo sobre una solicitud en una página para no depender
 | `ATENDIDO` | Eliminar selección | Ingeniero | `TRABAJANDO` |
 | `ATENDIDO` | Enviar cotización | Ejecutivo | `ENVIADO` |
 | `ENVIADO` | Resultado | Ejecutivo | `ADJUDICADO`, `PERDIDO`, `REVISION` |
-| No cerrada | Descartar | Ejecutivo | `DESCARTADO` |
+| No cerrada, salvo `BORRADOR` | Descartar | Ejecutivo dueño | `DESCARTADO` |
 
 Cerradas: `ADJUDICADO`, `PERDIDO`, `DESCARTADO`, `REVISION`. Una transición no listada responde 409.
+Solo escriben el Ejecutivo dueño y el Ingeniero asignado; cualquier otro recibe 403, que se evalúa antes que el 409.
 
 ## 5. Pantallas
 
@@ -104,7 +108,7 @@ Cerradas: `ADJUDICADO`, `PERDIDO`, `DESCARTADO`, `REVISION`. Una transición no 
 | `respuesta_tecnica` | asunto, descripcion | 1:1 solicitud |
 | `cotizacion` | codigo, monto_centimos, moneda, correo_destino, fecha_envio | 1:1 solicitud |
 | `documento` | nombre, ruta, origen | N:1 solicitud |
-| `historial_estado` | estado, usuario, fecha_hora, motivo | N:1 solicitud |
+| `historial_estado` | estado, usuario, fecha_hora, motivo, comentario | N:1 solicitud |
 
 Convenciones: `snake_case`, montos en céntimos enteros, fechas `YYYY-MM-DD`, enumeraciones en MAYÚSCULAS.
 

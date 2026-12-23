@@ -12,3 +12,9 @@
 | Redacta la especificación | `docs/SPEC.md` | Incluye tablero y lista |
 | Haz mockups de todas las pantallas | `docs/prototipo/` | Diseño aprobado |
 | Arma la estructura antes de React | Este repositorio | Aprobada |
+
+## Frontend (23-dic-2026)
+| Prompt (resumido) | Resultado | Decisión humana / corrección |
+|---|---|---|
+| Lee los documentos y muéstrame un plan por fases del frontend | Plan de 5 fases y 4 vacíos del contrato: marcas, alcance, acciones permitidas y CSRF | Aprobado con 3 ajustes: eliminar borradores, comentario en el historial y descarte con menos datos |
+| Fase 1: base, tipos, mocks, ingreso y menú | Contrato 0.2.0, SPEC v1.1, simulador completo, ingreso y menú por rol | Corregido por Claude: MSW no escribe las cookies en la página, las escribe el simulador; router simple en lugar del de datos, que fallaba en las pruebas |

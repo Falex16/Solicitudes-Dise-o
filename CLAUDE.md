@@ -23,7 +23,8 @@ Si un pedido contradice alguno, detente y pregunta.
 - Toda pantalla tiene estados cargando, vacío, error y éxito. Accesibilidad básica.
 - El diseño de referencia es `docs/prototipo/index.html` (aprobado).
 - Escribe solo lo que la historia necesita; reutiliza lo existente.
-- Comandos: se añadirán al crear `frontend/` y `backend/`.
+- Comandos de `frontend/`: `npm run dev`, `npm run build`, `npm run lint`, `npm test`; `npm run tipos` al cambiar el contrato. Los de `backend/` se añadirán al crearlo.
+- Backend simulado en `frontend/src/mocks/` (MSW); las reglas de SPEC §4 están en `reglas.ts`. `VITE_API=real` lo desactiva.
 
 ## Contexto operativo
 - No leas ni edites `.env`. No instales dependencias sin decir cuál y por qué.
