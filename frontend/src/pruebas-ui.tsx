@@ -1,8 +1,9 @@
+/// <reference types="node" />
 import { QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter } from 'react-router'
-import { RouterProvider } from 'react-router/dom'
+// RouterProvider sale de aquí y no de 'react-router/dom': en Vitest esa entrada carga una segunda copia y se pierde el contexto.
+import { createMemoryRouter, RouterProvider } from 'react-router'
 import { File as FileNode } from 'node:buffer'
 import { transferableAbortController } from 'node:util'
 import { afterEach, beforeAll } from 'vitest'

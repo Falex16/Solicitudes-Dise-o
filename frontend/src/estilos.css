@@ -1,5 +1,5 @@
 :root{--navy:#111b33;--navy2:#1e2d52;--red:#d92d45;--bg:#f4f6fa;--card:#fff;--ink:#172033;--mut:#667085;--line:#e4e7ee;
---ok:#067647;--okb:#e7f6ee;--warn:#93560a;--warnb:#fdf1dc;--bad:#b42318;--badb:#fde8e6;--info:#1d4ed8;--infob:#e8eefc}
+--ok:#067647;--okb:#e7f6ee;--warn:#93560a;--warnb:#fdf1dc;--bad:#b42318;--badb:#fde8e6;--info:#1d4ed8;--infob:#e8eefc;--campo:#858d9f}
 *{box-sizing:border-box}body{margin:0;font:14px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--info);outline-offset:2px}
@@ -65,7 +65,7 @@ aside nav{order:1;grid-column:1/-1;display:flex;gap:4px}aside a{padding:8px 10px
 .field legend .mut,.field label .mut{font-weight:400}.field legend{margin-bottom:4px}
 .grid>*{min-width:0}.field input:not([type=checkbox],[type=radio]),.field select,.field textarea{min-width:0;max-width:100%}
 .casillas{display:flex;flex-wrap:wrap;gap:6px 16px}.malo{color:var(--bad)}
-[aria-invalid]{border-color:var(--bad)}input[readonly]{background:var(--bg)}
+input,select,textarea,.drop{border-color:var(--campo)}[aria-invalid]{border-color:var(--bad)}input[readonly]{background:var(--bg)}
 .drop input{border:0;max-width:100%;color:transparent}.drop input::file-selector-button{color:var(--ink,#111)}.archivos{list-style:none;padding:0;margin:8px 0 0}.file{align-items:center;gap:8px;overflow-wrap:anywhere}
 .botones{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.enlace{border:0;background:none;padding:0;color:var(--info);text-decoration:underline;cursor:pointer}
 dl>div{display:contents}dd{overflow-wrap:anywhere;white-space:pre-line}
