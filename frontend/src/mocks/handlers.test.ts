@@ -19,9 +19,9 @@ async function pedir(usuario: number, metodo: string, camino: string, cuerpo?: o
   return { estado: r.status, cuerpo: t ? JSON.parse(t) : undefined }
 }
 
-function formulario(valores: Record<string, string | File>) {
+function formulario(valores: Record<string, string | File | string[]>) {
   const fd = new FormData()
-  for (const [k, v] of Object.entries(valores)) fd.append(k, v)
+  for (const [k, v] of Object.entries(valores)) for (const x of Array.isArray(v) ? v : [v]) fd.append(k, x)
   return fd
 }
 const pdf = () => new File(['x'], 'archivo.pdf')
@@ -29,6 +29,7 @@ const id = (numero: number | null) => solicitudes.find((s) => s.numero === numer
 const NUEVA = {
   cliente_numero_documento: '20100000001', proyecto: 'Sala de espera', asunto: 'Diseño', descripcion: 'Dos ambientes',
   ingeniero_id: '3', fecha_requerida: '2099-01-15', prioridad: 'ALTA',
+  tipo_proyecto: 'SUMINISTRO', tipos_oportunidad: ['VRF_VRV'], marcas: ['LG'],
 }
 
 test('solo se puede entrar con un usuario de prueba activo', async () => {
@@ -108,4 +109,37 @@ test('cada rol ve por defecto lo suyo', async () => {
   expect(await contar(CARLA)).toBe(13)
   expect(await contar(BRUNO, '?alcance=TODAS')).toBe(13)
   expect(await contar(ANA, '?estado=BORRADOR')).toBe(1)
+})
+
+const registrar = (valores: Parameters<typeof formulario>[0]) => pedir(ANA, 'POST', '/solicitudes', formulario(valores))
+const campos = async (valores: Parameters<typeof formulario>[0]) => Object.keys((await registrar(valores)).cuerpo.campos ?? {}).sort()
+
+test('registrar exige todo menos observaciones; el borrador, solo el cliente', async () => {
+  const nuevo = { cliente_numero_documento: '20999999991' }
+  expect(await campos(nuevo)).toEqual([
+    'archivos', 'asunto', 'cliente_correo', 'cliente_nombre', 'cliente_sector', 'cliente_telefono', 'descripcion', 'fecha_requerida',
+    'ingeniero_id', 'marcas', 'prioridad', 'proyecto', 'tipo_proyecto', 'tipos_oportunidad',
+  ])
+  expect((await registrar({ ...nuevo, cliente_nombre: 'Hotel Mirador SAC', borrador: 'true' })).estado).toBe(201)
+})
+
+test('valida correo, teléfono y sector, también en un borrador', async () => {
+  const malo = { cliente_numero_documento: '20999999991', cliente_nombre: 'N', cliente_correo: 'sin-arroba', cliente_telefono: '12ab', cliente_sector: 'Otro' }
+  expect(await campos({ ...malo, borrador: 'true' })).toEqual(['cliente_correo', 'cliente_sector', 'cliente_telefono'])
+})
+
+test('las marcas deben corresponder a los tipos elegidos', async () => {
+  const con = (tipos_oportunidad: string[], marcas: string[]) => campos({ ...NUEVA, archivos: pdf(), tipos_oportunidad, marcas })
+  expect(await con(['VRF_VRV'], ['LG', 'S&P'])).toEqual(['marcas'])
+  expect(await con(['REFRIGERACION'], ['Daikin'])).toEqual(['marcas'])
+  expect(await con(['VRF_VRV', 'VENTILACION_MECANICA'], ['LG', 'S&P'])).toEqual([])
+  expect(await con(['HVAC_R'], ['LG', 'Midea', 'Daikin', 'S&P', 'Elgin', 'Copeland'])).toEqual([])
+  expect(await con(['OTROS'], ['LG'])).toEqual(['marcas', 'tipos_oportunidad'])
+})
+
+test('completa lo que le falta a un cliente del ERP sin cambiar lo que ya tiene', async () => {
+  const incompleto = { ...NUEVA, archivos: pdf(), cliente_numero_documento: '20100000005' }
+  expect(await campos(incompleto)).toEqual(['cliente_sector', 'cliente_telefono'])
+  const ok = await registrar({ ...incompleto, cliente_nombre: 'Otro nombre', cliente_sector: 'Horeca', cliente_telefono: '01 555 0105' })
+  expect(ok.cuerpo.cliente).toMatchObject({ nombre: 'Hotel Costa Serena SAC', sector: 'Horeca', telefono: '01 555 0105' })
 })

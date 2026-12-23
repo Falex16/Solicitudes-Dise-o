@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Control de Solicitudes de Diseño
-  version: 0.3.0
+  version: 0.4.0
   description: >
     Montos en céntimos, fechas YYYY-MM-DD, enumeraciones en MAYÚSCULAS. Sesión por cookie,
     abierta en modo demostración con POST /sesion y, tras la migración, por GESTOR (ADR-0002);
@@ -37,7 +37,13 @@ paths:
 
   /marcas:
     get:
-      summary: Catálogo de marcas
+      summary: Catálogo de marcas y los tipos de oportunidad a los que corresponden
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Marca' } } } } }
+
+  /sectores:
+    get:
+      summary: Catálogo de sectores del cliente
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { type: string } } } } }
 
@@ -214,7 +220,7 @@ components:
     Estado: { type: string, enum: [BORRADOR, OPORTUNIDAD, OBSERVADO, TRABAJANDO, ATENDIDO, ENVIADO, ADJUDICADO, PERDIDO, REVISION, DESCARTADO] }
     Prioridad: { type: string, enum: [ALTA, MEDIA, BAJA] }
     Moneda: { type: string, enum: [PEN, USD] }
-    TipoOportunidad: { type: string, enum: [VRF_VRV, VENTILACION_MECANICA, REFRIGERACION, OTROS] }
+    TipoOportunidad: { type: string, enum: [VRF_VRV, VENTILACION_MECANICA, REFRIGERACION, HVAC_R] }
     TipoProyecto: { type: string, enum: [SUMINISTRO, SUMINISTRO_E_INSTALACION] }
     Motivo: { type: string, enum: [PRECIO, PLAZO, COMPETENCIA, SIN_RESPUESTA, OTRO] }
     AccionPermitida:
@@ -230,8 +236,15 @@ components:
       type: object
       required: [id, nombre, rol]
       properties: { id: { type: integer, format: int64 }, nombre: { type: string }, rol: { $ref: '#/components/schemas/Rol' } }
+    Marca:
+      type: object
+      required: [nombre, tipos_oportunidad]
+      properties:
+        nombre: { type: string }
+        tipos_oportunidad: { type: array, items: { $ref: '#/components/schemas/TipoOportunidad' } }
     Cliente:
       type: object
+      description: Los datos vacíos de un cliente del ERP se pueden completar al guardar una solicitud; los demás no cambian.
       required: [numero_documento, nombre]
       properties:
         numero_documento: { type: string }
@@ -244,23 +257,25 @@ components:
       type: object
       description: >
         Con borrador=true solo se exige cliente. Con evaluacion=DESCARTAR se exigen cliente, proyecto,
-        descripcion y motivo_descarte. En los demás casos, todo lo obligatorio de la SPEC (HU1 CA2).
+        descripcion y motivo_descarte. En los demás casos (registrar, corregir y reenviar) todo es
+        obligatorio excepto observaciones. Los datos del cliente que el servidor ya tiene no hace falta enviarlos.
+        Un formato inválido o un valor fuera de catálogo responde 422 siempre, también en un borrador.
         En PUT, borrador=false registra el borrador.
       required: [cliente_numero_documento]
       properties:
         borrador: { type: boolean, default: false }
         cliente_numero_documento: { type: string }
         cliente_nombre: { type: string, description: Obligatorio si el cliente es nuevo }
-        cliente_sector: { type: string }
+        cliente_sector: { type: string, description: Uno de GET /sectores }
         cliente_correo: { type: string, format: email }
-        cliente_telefono: { type: string }
+        cliente_telefono: { type: string, description: De 6 a 15 dígitos, pattern: '^\+?([ ()-]*[0-9]){6,15}[ ()-]*$' }
         proyecto: { type: string, maxLength: 150 }
         asunto: { type: string, maxLength: 150 }
         descripcion: { type: string, maxLength: 4000 }
         observaciones: { type: string, maxLength: 2000 }
         tipo_proyecto: { $ref: '#/components/schemas/TipoProyecto' }
         tipos_oportunidad: { type: array, items: { $ref: '#/components/schemas/TipoOportunidad' } }
-        marcas: { type: array, items: { type: string } }
+        marcas: { type: array, description: De GET /marcas y de alguno de los tipos_oportunidad elegidos, items: { type: string } }
         ingeniero_id: { type: integer, format: int64 }
         fecha_requerida: { type: string, format: date }
         prioridad: { $ref: '#/components/schemas/Prioridad' }

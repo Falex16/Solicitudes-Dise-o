@@ -4,21 +4,25 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { ErrorApi, type Esquemas } from '../api/cliente'
 import {
   DOCUMENTO, ejecutarAccion, eliminarBorrador, eliminarDocumento, guardarSolicitud, refrescar, useCliente, useIngenieros, useMarcas,
-  useSolicitud, type SolicitudNueva,
+  useSectores, useSolicitud, type SolicitudNueva,
 } from '../api/solicitudes'
 import { Campo, Casillas } from '../components/Campo'
 import { Cargando, Fallo } from '../components/Estado'
 import { useAviso } from '../components/Marco'
+import { descartarCambios, useAvisoSalida } from '../components/salida'
 import { hoy, PRIORIDADES, TIPOS, TIPOS_PROYECTO } from '../etiquetas'
 
 type Solicitud = Esquemas['Solicitud']
 type DatoCliente = 'nombre' | 'sector' | 'correo' | 'telefono'
+const DATOS_CLIENTE: DatoCliente[] = ['nombre', 'sector', 'correo', 'telefono']
 type Errores = Record<string, string>
 /** borrador y registrar: antes de tener código. guardar y reenviar: después. */
 type Modo = 'borrador' | 'registrar' | 'guardar' | 'reenviar'
 
 const EXTENSIONES = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx']
 const MAX_ARCHIVO = 10 * 1024 * 1024
+const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const TELEFONO = /^\+?([ ()-]*\d){6,15}[ ()-]*$/
 const OBLIGATORIO = 'Este dato es obligatorio.'
 
 export const Registro = () => <Preparar />
@@ -43,10 +47,12 @@ export function Edicion() {
 function Preparar({ solicitud }: { solicitud?: Solicitud }) {
   const ingenieros = useIngenieros()
   const marcas = useMarcas()
-  const fallida = [ingenieros, marcas].find((c) => c.isError)
-  if (fallida) return <Fallo error={fallida.error!} reintentar={() => (ingenieros.refetch(), marcas.refetch())} />
-  if (!ingenieros.data || !marcas.data) return <Cargando />
-  return <Formulario solicitud={solicitud} ingenieros={ingenieros.data} marcas={marcas.data} />
+  const sectores = useSectores()
+  const catalogos = [ingenieros, marcas, sectores]
+  const fallida = catalogos.find((c) => c.isError)
+  if (fallida) return <Fallo error={fallida.error!} reintentar={() => catalogos.forEach((c) => c.refetch())} />
+  if (!ingenieros.data || !marcas.data || !sectores.data) return <Cargando />
+  return <Formulario solicitud={solicitud} ingenieros={ingenieros.data} marcas={marcas.data} sectores={sectores.data} />
 }
 
 const inicial = (s?: Solicitud) => ({
@@ -65,7 +71,11 @@ const inicial = (s?: Solicitud) => ({
 })
 type Valores = ReturnType<typeof inicial>
 
-function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][]; marcas: string[] }) {
+/** Resumen de lo escrito, para saber si hay cambios sin guardar. */
+const huella = (v: Valores, cliente: object, descartar: boolean, nuevos: File[], quitados: number[]) =>
+  JSON.stringify([v, cliente, descartar, nuevos.map((a) => a.name), quitados])
+
+function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][]; marcas: Esquemas['Marca'][]; sectores: string[] }) {
   const { solicitud } = p
   const estado = solicitud?.estado
   const sinRegistrar = !estado || estado === 'BORRADOR'
@@ -81,11 +91,17 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
   const [nuevos, setNuevos] = useState<File[]>([])
   const [quitados, setQuitados] = useState<number[]>([])
   const [errores, setErrores] = useState<Errores>({})
+  const actual = huella(v, datosCliente, descartar, nuevos, quitados)
+  const [guardado, setGuardado] = useState(actual)
+  useAvisoSalida(actual !== guardado)
 
   const busqueda = useCliente(v.numero)
   const cliente = busqueda.data
   const delErp = cliente?.origen === 'ERP'
-  const datoCliente = (k: DatoCliente) => (delErp ? undefined : datosCliente[k]) ?? cliente?.[k] ?? ''
+  /** Lo que ya tiene el ERP no se edita; lo que le falta se puede completar. */
+  const fijo = (k: DatoCliente) => delErp && !!cliente[k]
+  const datoCliente = (k: DatoCliente) => (fijo(k) ? undefined : datosCliente[k]) ?? cliente?.[k] ?? ''
+  const marcasDe = (tipos: Valores['tipos']) => p.marcas.filter((m) => m.tipos_oportunidad.some((t) => tipos.includes(t))).map((m) => m.nombre)
   // HU1 CA3: con un solo ingeniero activo, ya viene elegido.
   const ingeniero = v.ingeniero || (p.ingenieros.length === 1 ? String(p.ingenieros[0].id) : '')
   const adjuntos = (solicitud?.documentos ?? []).filter((d) => d.origen === 'COMERCIAL' && !quitados.includes(d.id!))
@@ -107,13 +123,19 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
     if (!DOCUMENTO.test(v.numero)) e.cliente_numero_documento = 'Ingresa un DNI (8 dígitos) o un RUC (11 dígitos).'
     else if (busqueda.isPending || busqueda.isError) e.cliente_numero_documento = 'Todavía no se pudo comprobar el cliente.'
     else if (!datoCliente('nombre').trim()) e.cliente_nombre = 'Es un cliente nuevo: ingresa su nombre.'
-    if (!delErp && datoCliente('correo') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datoCliente('correo'))) e.cliente_correo = 'Ingresa un correo válido.'
+    const correo = datoCliente('correo').trim()
+    const telefono = datoCliente('telefono').trim()
+    if (correo && !fijo('correo') && !CORREO.test(correo)) e.cliente_correo = 'Ingresa un correo válido.'
+    if (telefono && !fijo('telefono') && !TELEFONO.test(telefono)) e.cliente_telefono = 'Ingresa un teléfono válido, de 6 a 15 dígitos.'
     if (modo === 'borrador') return e
     const obligatorios = descartar
       ? { proyecto: v.proyecto, descripcion: v.descripcion, motivo_descarte: v.motivo }
-      : { proyecto: v.proyecto, asunto: v.asunto, descripcion: v.descripcion, ingeniero_id: ingeniero, fecha_requerida: v.fecha, prioridad: v.prioridad }
+      : { proyecto: v.proyecto, tipo_proyecto: v.tipo_proyecto, asunto: v.asunto, descripcion: v.descripcion, ingeniero_id: ingeniero, fecha_requerida: v.fecha, prioridad: v.prioridad }
     for (const [k, valor] of Object.entries(obligatorios)) if (!valor.trim()) e[k] = OBLIGATORIO
     if (!descartar) {
+      for (const k of DATOS_CLIENTE) if (!datoCliente(k).trim()) e[`cliente_${k}`] ??= OBLIGATORIO
+      if (!v.tipos.length) e.tipos_oportunidad = OBLIGATORIO
+      if (!v.marcas.length) e.marcas = OBLIGATORIO
       if (v.fecha && v.fecha < hoy() && (sinRegistrar || v.fecha !== solicitud?.fecha_requerida)) e.fecha_requerida = 'La fecha no puede ser anterior a hoy.'
       if (!adjuntos.length && !nuevos.length) e.archivos = 'Adjunta al menos un archivo.'
     }
@@ -124,12 +146,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
     return {
       borrador: modo === 'borrador',
       cliente_numero_documento: v.numero,
-      ...(!delErp && {
-        cliente_nombre: datoCliente('nombre'),
-        cliente_sector: datoCliente('sector'),
-        cliente_correo: datoCliente('correo'),
-        cliente_telefono: datoCliente('telefono'),
-      }),
+      ...Object.fromEntries(DATOS_CLIENTE.filter((k) => !fijo(k)).map((k) => [`cliente_${k}`, datoCliente(k)])),
       proyecto: v.proyecto,
       descripcion: v.descripcion,
       observaciones: v.observaciones,
@@ -159,7 +176,8 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
       // registrada se quita después: el servidor no permite dejarla sin archivos.
       if (sinRegistrar) await quitar()
       let guardada = await guardarSolicitud(cuerpo(modo), solicitud?.id)
-      setNuevos([]) // ya están en el servidor: un reintento no debe duplicarlos
+      // Ya están en el servidor: un reintento no debe duplicarlos.
+      setNuevos((n) => n.filter((a) => !nuevos.includes(a)))
       if (!sinRegistrar) await quitar()
       if (modo === 'reenviar') guardada = await ejecutarAccion(guardada.id, { accion: 'REENVIAR' })
       return guardada
@@ -167,9 +185,10 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
     onSuccess: (guardada, modo) => {
       if (modo === 'borrador') {
         avisar('Borrador guardado.')
-        if (!solicitud) navegar(`/solicitudes/${guardada.id}/editar`, { replace: true })
-        return
+        if (solicitud) return
       }
+      descartarCambios()
+      if (modo === 'borrador') return navegar(`/solicitudes/${guardada.id}/editar`, { replace: true })
       avisar({ registrar: `${guardada.codigo} registrada.`, guardar: 'Cambios guardados.', reenviar: `${guardada.codigo} reenviada a Ingeniería.` }[modo])
       navegar(`/solicitudes/${guardada.id}`, { replace: true })
     },
@@ -180,6 +199,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
   const eliminar = useMutation({
     mutationFn: () => eliminarBorrador(solicitud!.id),
     onSuccess: () => {
+      descartarCambios()
       avisar('Borrador eliminado.')
       navegar('/?ver=borradores', { replace: true })
       return qc.invalidateQueries({ queryKey: ['solicitudes'] })
@@ -195,7 +215,9 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
     const e = validar(modo)
     mostrar(e)
     guardar.reset()
-    if (!Object.keys(e).length) guardar.mutate(modo)
+    if (Object.keys(e).length) return
+    const enviado = huella(v, datosCliente, descartar, [], [])
+    guardar.mutate(modo, { onSuccess: () => setGuardado(enviado) })
   }
   const principal: Modo = sinRegistrar ? 'registrar' : estado === 'OBSERVADO' ? 'reenviar' : 'guardar'
   const TEXTO: Record<Modo, string> = {
@@ -219,22 +241,22 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
   const ayudaCliente = !DOCUMENTO.test(v.numero) ? 'Se buscará en el ERP (simulado).'
     : busqueda.isPending ? 'Buscando…'
     : busqueda.isError ? 'No se pudo buscar el cliente.'
-    : delErp ? 'Encontrado en el ERP.'
+    : delErp ? (DATOS_CLIENTE.every(fijo) ? 'Encontrado en el ERP.' : 'Encontrado en el ERP. Completa los datos que le faltan.')
     : cliente ? 'Cliente ya registrado: puedes corregir sus datos.'
     : 'No existe en el ERP: se registrará como cliente nuevo.'
+  function ponerCliente(k: DatoCliente, valor: string) {
+    setDatosCliente((d) => ({ ...d, [k]: valor }))
+    limpiar(`cliente_${k}`)
+  }
   const campoCliente = (k: DatoCliente, titulo: string, tipo = 'text') => (
-    <Campo titulo={titulo} opcional={k !== 'nombre'} error={errores[`cliente_${k}`]}>
+    <Campo titulo={titulo} opcional={descartar && k !== 'nombre'} error={errores[`cliente_${k}`]}>
       {(a) => (
         <input
           {...a}
           type={tipo}
-          readOnly={delErp}
-          required={k === 'nombre'}
+          readOnly={fijo(k)}
           value={datoCliente(k)}
-          onChange={(e) => {
-            setDatosCliente((d) => ({ ...d, [k]: e.target.value }))
-            limpiar(`cliente_${k}`)
-          }}
+          onChange={(e) => ponerCliente(k, e.target.value)}
         />
       )}
     </Campo>
@@ -296,7 +318,6 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
               {...a}
               inputMode="numeric"
               maxLength={11}
-              required
               placeholder="Prueba 20100000001"
               value={v.numero}
               onChange={(e) => {
@@ -307,17 +328,30 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
           )}
         </Campo>
         {campoCliente('nombre', 'Razón social o nombre')}
-        {campoCliente('sector', 'Sector')}
+        {fijo('sector') ? (
+          campoCliente('sector', 'Sector')
+        ) : (
+          <Campo titulo="Sector" opcional={descartar} error={errores.cliente_sector}>
+            {(a) => (
+              <select {...a} value={datoCliente('sector')} onChange={(e) => ponerCliente('sector', e.target.value)}>
+                <option value="">Elige un sector</option>
+                {p.sectores.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            )}
+          </Campo>
+        )}
         {campoCliente('correo', 'Correo del cliente', 'email')}
         {campoCliente('telefono', 'Teléfono', 'tel')}
-        <Campo titulo="Tipo de proyecto" opcional error={errores.tipo_proyecto}>
+        <Campo titulo="Tipo de proyecto" opcional={descartar} error={errores.tipo_proyecto}>
           {(a) => (
             <select
               {...a}
               value={v.tipo_proyecto}
               onChange={(e) => poner({ tipo_proyecto: e.target.value as Valores['tipo_proyecto'] }, 'tipo_proyecto')}
             >
-              <option value="">Sin definir</option>
+              <option value="">Elige un tipo</option>
               {Object.entries(TIPOS_PROYECTO).map(([k, t]) => (
                 <option key={k} value={k}>
                   {t}
@@ -328,19 +362,22 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
         </Campo>
         <Campo titulo="Nombre del proyecto" ancho error={errores.proyecto}>
           {(a) => (
-            <input {...a} required maxLength={150} value={v.proyecto} onChange={(e) => poner({ proyecto: e.target.value }, 'proyecto')} />
+            <input {...a} maxLength={150} value={v.proyecto} onChange={(e) => poner({ proyecto: e.target.value }, 'proyecto')} />
           )}
         </Campo>
         <Casillas
           titulo="Tipo de oportunidad"
           opciones={TIPOS}
+          opcional={descartar}
           valor={v.tipos}
           error={errores.tipos_oportunidad}
-          alCambiar={(tipos) => poner({ tipos }, 'tipos_oportunidad')}
+          alCambiar={(tipos) => poner({ tipos, marcas: v.marcas.filter((m) => marcasDe(tipos).includes(m)) }, 'tipos_oportunidad')}
         />
         <Casillas
           titulo="Marcas"
-          opciones={Object.fromEntries(p.marcas.map((m) => [m, m]))}
+          opciones={Object.fromEntries(marcasDe(v.tipos).map((m) => [m, m]))}
+          opcional={descartar}
+          vacio="Primero elige el tipo de oportunidad."
           valor={v.marcas}
           error={errores.marcas}
           alCambiar={(marcas) => poner({ marcas }, 'marcas')}
@@ -349,7 +386,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
           <>
             <Campo titulo="Ingeniero de Diseño" error={errores.ingeniero_id}>
               {(a) => (
-                <select {...a} required value={ingeniero} onChange={(e) => poner({ ingeniero: e.target.value }, 'ingeniero_id')}>
+                <select {...a} value={ingeniero} onChange={(e) => poner({ ingeniero: e.target.value }, 'ingeniero_id')}>
                   <option value="">Elige un ingeniero</option>
                   {p.ingenieros.map((i) => (
                     <option key={i.id} value={i.id}>
@@ -361,14 +398,13 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
             </Campo>
             <Campo titulo="Fecha requerida" error={errores.fecha_requerida}>
               {(a) => (
-                <input {...a} type="date" required min={hoy()} value={v.fecha} onChange={(e) => poner({ fecha: e.target.value }, 'fecha_requerida')} />
+                <input {...a} type="date" min={hoy()} value={v.fecha} onChange={(e) => poner({ fecha: e.target.value }, 'fecha_requerida')} />
               )}
             </Campo>
             <Campo titulo="Prioridad" error={errores.prioridad}>
               {(a) => (
                 <select
                   {...a}
-                  required
                   value={v.prioridad}
                   onChange={(e) => poner({ prioridad: e.target.value as Valores['prioridad'] }, 'prioridad')}
                 >
@@ -382,7 +418,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
               )}
             </Campo>
             <Campo titulo="Asunto" error={errores.asunto}>
-              {(a) => <input {...a} required maxLength={150} value={v.asunto} onChange={(e) => poner({ asunto: e.target.value }, 'asunto')} />}
+              {(a) => <input {...a} maxLength={150} value={v.asunto} onChange={(e) => poner({ asunto: e.target.value }, 'asunto')} />}
             </Campo>
           </>
         )}
@@ -391,7 +427,6 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
             <textarea
               {...a}
               rows={4}
-              required
               maxLength={4000}
               value={v.descripcion}
               onChange={(e) => poner({ descripcion: e.target.value }, 'descripcion')}
@@ -412,7 +447,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
         {descartar ? (
           <Campo titulo="Motivo del descarte" ancho error={errores.motivo_descarte}>
             {(a) => (
-              <textarea {...a} rows={3} required value={v.motivo} onChange={(e) => poner({ motivo: e.target.value }, 'motivo_descarte')} />
+              <textarea {...a} rows={3} value={v.motivo} onChange={(e) => poner({ motivo: e.target.value }, 'motivo_descarte')} />
             )}
           </Campo>
         ) : (

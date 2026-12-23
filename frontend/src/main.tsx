@@ -1,9 +1,10 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router'
+import { createBrowserRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 import { crearQueryClient } from './api/sesion'
-import { App } from './App'
+import { rutas } from './App'
 import './estilos.css'
 
 // shortcut: el simulador también se activa en el build; invertir el valor por defecto cuando exista el backend.
@@ -20,9 +21,7 @@ iniciarApi()
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
         <QueryClientProvider client={crearQueryClient()}>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
+          <RouterProvider router={createBrowserRouter(rutas)} />
         </QueryClientProvider>
       </StrictMode>,
     ),

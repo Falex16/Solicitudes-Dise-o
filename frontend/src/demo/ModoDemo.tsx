@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { api, datos } from '../api/cliente'
 import { Cargando, Fallo } from '../components/Estado'
+import { confirmarSalida, descartarCambios } from '../components/salida'
 
 const USUARIOS = {
   'ana@frioandino.test': 'Ana Torres (Ejecutivo)',
@@ -36,6 +37,7 @@ export function VerComo() {
     mutationFn: entrar,
     scope: { id: 'ver-como' }, // con el teclado se cambia varias veces seguidas: van en orden
     onSuccess: (usuario, nuevo) => {
+      descartarCambios() // ya se confirmó: el formulario se cierra sin volver a preguntar
       localStorage.setItem(CLAVE_GUARDADO, nuevo)
       qc.setQueryData(['sesion'], usuario)
       // Descarta todo lo consultado por el usuario anterior y vuelve a pedir lo que está en pantalla.
@@ -44,6 +46,7 @@ export function VerComo() {
     onError: () => setCorreo(elegido()),
   })
   function cambiar(nuevo: string) {
+    if (!confirmarSalida()) return
     setCorreo(nuevo)
     cambio.mutate(nuevo)
   }

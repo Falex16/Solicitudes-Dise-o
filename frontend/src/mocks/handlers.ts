@@ -2,19 +2,21 @@
 import { delay, http, HttpResponse } from 'msw'
 import type { Esquemas } from '../api/cliente'
 import * as bd from './datos'
-import type { Documento, Solicitud, Usuario } from './datos'
+import type { Cliente, Documento, Solicitud, Usuario } from './datos'
 import { accionesPermitidas, autorizar, dia, ErrorHttp, semaforo, type Accion } from './reglas'
 
 type Campos = Record<string, string>
 type Estado = Esquemas['Estado']
 
 const PRIORIDADES = ['ALTA', 'MEDIA', 'BAJA']
-const TIPOS = ['VRF_VRV', 'VENTILACION_MECANICA', 'REFRIGERACION', 'OTROS']
+const TIPOS = ['VRF_VRV', 'VENTILACION_MECANICA', 'REFRIGERACION', 'HVAC_R']
 const TIPOS_PROYECTO = ['SUMINISTRO', 'SUMINISTRO_E_INSTALACION']
 const MOTIVOS = ['PRECIO', 'PLAZO', 'COMPETENCIA', 'SIN_RESPUESTA', 'OTRO']
 const EXTENSIONES = /\.(pdf|png|jpe?g|webp|docx?|xlsx?|pptx?)$/i
 const MAX_ARCHIVO = 10 * 1024 * 1024
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const TELEFONO = /^\+?([ ()-]*\d){6,15}[ ()-]*$/
+const DATOS_CLIENTE = ['nombre', 'sector', 'correo', 'telefono'] as const
 const OBLIGATORIO = 'Este dato es obligatorio.'
 
 // ---------- Infraestructura ----------
@@ -186,15 +188,22 @@ async function guardarSolicitud({ request, usuario: u }: Contexto, previa?: Soli
   const archivos = leerArchivos(fd, 'archivos', campos)
   const cliente = bd.clientes.find((c) => c.numero_documento === v.cliente_numero_documento)
 
+  // Lo que el ERP ya tiene no se cambia; lo que le falta se completa.
+  const editables = DATOS_CLIENTE.filter((k) => cliente?.origen !== 'ERP' || !cliente[k])
+
   largo(campos, v, { proyecto: 150, asunto: 150, descripcion: 4000, observaciones: 2000 })
   if (!/^(\d{8}|\d{11})$/.test(v.cliente_numero_documento))
     campos.cliente_numero_documento = 'Ingresa un DNI (8 dígitos) o un RUC (11 dígitos).'
   else if (!cliente && !v.cliente_nombre) campos.cliente_nombre = 'Es un cliente nuevo: ingresa su nombre.'
-  if (v.cliente_correo && !CORREO.test(v.cliente_correo)) campos.cliente_correo = 'Ingresa un correo válido.'
+  const enviado = (k: (typeof DATOS_CLIENTE)[number]) => (editables.includes(k) ? v[`cliente_${k}`] : '')
+  if (enviado('correo') && !CORREO.test(enviado('correo'))) campos.cliente_correo = 'Ingresa un correo válido.'
+  if (enviado('telefono') && !TELEFONO.test(enviado('telefono'))) campos.cliente_telefono = 'Ingresa un teléfono válido, de 6 a 15 dígitos.'
+  if (enviado('sector') && !bd.SECTORES.includes(enviado('sector'))) campos.cliente_sector = 'Elige un sector de la lista.'
   if (v.prioridad && !PRIORIDADES.includes(v.prioridad)) campos.prioridad = 'Elige una prioridad válida.'
   if (v.tipo_proyecto && !TIPOS_PROYECTO.includes(v.tipo_proyecto)) campos.tipo_proyecto = 'Elige un tipo válido.'
   if (tipos.some((t) => !TIPOS.includes(t))) campos.tipos_oportunidad = 'Elige tipos válidos.'
-  if (marcas.some((m) => !bd.MARCAS.includes(m))) campos.marcas = 'Elige marcas del catálogo.'
+  if (marcas.some((m) => !bd.MARCAS.find((x) => x.nombre === m)?.tipos_oportunidad.some((t) => tipos.includes(t))))
+    campos.marcas = 'Elige marcas que correspondan a los tipos de oportunidad.'
   if (v.evaluacion && !['OPORTUNIDAD', 'DESCARTAR'].includes(v.evaluacion)) campos.evaluacion = 'Elige una evaluación válida.'
   if (v.ingeniero_id && !ingenieroActivo(v.ingeniero_id)) campos.ingeniero_id = 'Elige un ingeniero activo.'
   if (v.fecha_requerida) {
@@ -209,23 +218,21 @@ async function guardarSolicitud({ request, usuario: u }: Contexto, previa?: Soli
   if (!borrador) {
     const obligatorios = descartar
       ? ['proyecto', 'descripcion', 'motivo_descarte']
-      : ['proyecto', 'asunto', 'descripcion', 'ingeniero_id', 'fecha_requerida', 'prioridad']
+      : ['proyecto', 'tipo_proyecto', 'asunto', 'descripcion', 'ingeniero_id', 'fecha_requerida', 'prioridad']
     for (const k of obligatorios) if (!v[k]) campos[k] = OBLIGATORIO
-    if (!descartar && !archivos.length && !contar(previa, 'COMERCIAL')) campos.archivos ??= 'Adjunta al menos un archivo.'
+    if (!descartar) {
+      for (const k of DATOS_CLIENTE) if (!cliente?.[k] && !v[`cliente_${k}`]) campos[`cliente_${k}`] ??= OBLIGATORIO
+      if (!tipos.length) campos.tipos_oportunidad = OBLIGATORIO
+      if (!marcas.length) campos.marcas = OBLIGATORIO
+      if (!archivos.length && !contar(previa, 'COMERCIAL')) campos.archivos ??= 'Adjunta al menos un archivo.'
+    }
   }
   exigir(campos)
 
-  const datosCliente = {
-    nombre: v.cliente_nombre,
-    sector: v.cliente_sector || undefined,
-    correo: v.cliente_correo || undefined,
-    telefono: v.cliente_telefono || undefined,
-  }
-  let final = cliente
-  if (!final) {
-    final = { numero_documento: v.cliente_numero_documento, ...datosCliente, origen: 'NUEVO' }
-    bd.clientes.push(final)
-  } else if (final.origen === 'NUEVO' && v.cliente_nombre) Object.assign(final, datosCliente)
+  const final: Cliente = cliente ?? { numero_documento: v.cliente_numero_documento, nombre: '', origen: 'NUEVO' }
+  if (!cliente) bd.clientes.push(final)
+  // Un dato vacío no borra el que ya se tenía.
+  for (const k of editables) if (enviado(k)) final[k] = enviado(k)
 
   const s: Solicitud =
     previa ?? { id: bd.nuevoId(), numero: null, revision: 1, estado: 'BORRADOR', cliente: final, ejecutivo: u, documentos: [], historial: [] }
@@ -426,6 +433,7 @@ export const handlers = [
 
   ruta('get', '/ingenieros', () => bd.USUARIOS.filter((u) => u.rol === 'INGENIERO' && u.activo).map(bd.publico)),
   ruta('get', '/marcas', () => bd.MARCAS),
+  ruta('get', '/sectores', () => bd.SECTORES),
   ruta('get', '/clientes/:numero', ({ params }) => {
     const c = bd.clientes.find((x) => x.numero_documento === params.numero)
     if (!c) throw new ErrorHttp(404, 'El cliente no existe en el ERP.')

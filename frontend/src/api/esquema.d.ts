@@ -96,7 +96,43 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Catálogo de marcas */
+        /** Catálogo de marcas y los tipos de oportunidad a los que corresponden */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Marca"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sectores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catálogo de sectores del cliente */
         get: {
             parameters: {
                 query?: never;
@@ -588,7 +624,7 @@ export interface components {
         /** @enum {string} */
         Moneda: "PEN" | "USD";
         /** @enum {string} */
-        TipoOportunidad: "VRF_VRV" | "VENTILACION_MECANICA" | "REFRIGERACION" | "OTROS";
+        TipoOportunidad: "VRF_VRV" | "VENTILACION_MECANICA" | "REFRIGERACION" | "HVAC_R";
         /** @enum {string} */
         TipoProyecto: "SUMINISTRO" | "SUMINISTRO_E_INSTALACION";
         /** @enum {string} */
@@ -613,6 +649,11 @@ export interface components {
             nombre: string;
             rol: components["schemas"]["Rol"];
         };
+        Marca: {
+            nombre: string;
+            tipos_oportunidad: components["schemas"]["TipoOportunidad"][];
+        };
+        /** @description Los datos vacíos de un cliente del ERP se pueden completar al guardar una solicitud; los demás no cambian. */
         Cliente: {
             numero_documento: string;
             nombre: string;
@@ -623,16 +664,18 @@ export interface components {
             /** @enum {string} */
             origen?: "ERP" | "NUEVO";
         };
-        /** @description Con borrador=true solo se exige cliente. Con evaluacion=DESCARTAR se exigen cliente, proyecto, descripcion y motivo_descarte. En los demás casos, todo lo obligatorio de la SPEC (HU1 CA2). En PUT, borrador=false registra el borrador. */
+        /** @description Con borrador=true solo se exige cliente. Con evaluacion=DESCARTAR se exigen cliente, proyecto, descripcion y motivo_descarte. En los demás casos (registrar, corregir y reenviar) todo es obligatorio excepto observaciones. Los datos del cliente que el servidor ya tiene no hace falta enviarlos. Un formato inválido o un valor fuera de catálogo responde 422 siempre, también en un borrador. En PUT, borrador=false registra el borrador. */
         SolicitudNueva: {
             /** @default false */
             borrador: boolean;
             cliente_numero_documento: string;
             /** @description Obligatorio si el cliente es nuevo */
             cliente_nombre?: string;
+            /** @description Uno de GET /sectores */
             cliente_sector?: string;
             /** Format: email */
             cliente_correo?: string;
+            /** @description De 6 a 15 dígitos */
             cliente_telefono?: string;
             proyecto?: string;
             asunto?: string;
@@ -640,6 +683,7 @@ export interface components {
             observaciones?: string;
             tipo_proyecto?: components["schemas"]["TipoProyecto"];
             tipos_oportunidad?: components["schemas"]["TipoOportunidad"][];
+            /** @description De GET /marcas y de alguno de los tipos_oportunidad elegidos */
             marcas?: string[];
             /** Format: int64 */
             ingeniero_id?: number;

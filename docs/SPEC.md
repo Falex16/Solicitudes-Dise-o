@@ -1,6 +1,6 @@
 # SPEC · Control de Solicitudes de Diseño
 
-Caso propio (Camino B) · Autor: Fabrizio Peña · Versión: v1.2 · Fecha: 23-dic-2026
+Caso propio (Camino B) · Autor: Fabrizio Peña · Versión: v1.3 · Fecha: 23-dic-2026
 
 > Datos ficticios. Este documento manda: si el código y la SPEC no coinciden, se corrige uno de los dos a propósito.
 
@@ -24,11 +24,13 @@ El rol decide lo que cada uno puede hacer, y siempre lo valida el servidor.
 
 ### HU1 · Registrar solicitud
 Como Ejecutivo Comercial quiero registrar el requerimiento de un cliente para que Ingeniería lo atienda.
-- CA1: busco al cliente por DNI o RUC; si existe se completan sus datos y si no, lo registro.
-- CA2: cliente, nombre del proyecto, asunto, descripción, ingeniero, fecha requerida, prioridad y al menos un archivo son obligatorios para registrar como oportunidad.
+- CA1: busco al cliente por DNI o RUC; si existe se completan sus datos y si no, lo registro. Si a un cliente del ERP le falta algún dato, puedo completarlo.
+- CA2: para registrar como oportunidad, corregir o reenviar, todo es obligatorio excepto observaciones: del cliente, documento, nombre, sector, correo y teléfono; de la solicitud, proyecto, tipo de proyecto, tipos de oportunidad, marcas, ingeniero, fecha requerida, prioridad, asunto, descripción y al menos un archivo. Cada dato que falta se marca con su mensaje.
 - CA3: si hay un solo ingeniero activo, aparece preseleccionado.
-- CA4: al registrar obtiene el código `SOL-0001` y el estado `OPORTUNIDAD`; si la evaluación es descarte, exige solo cliente, proyecto, descripción y motivo, y queda `DESCARTADO`.
-- CA5: puedo guardar un borrador, visible solo para mí y sin código; puedo completarlo y registrarlo, o eliminarlo.
+- CA4: al registrar obtiene el código `SOL-0001` y el estado `OPORTUNIDAD`; si la evaluación es descarte, exige solo cliente (documento y nombre), proyecto, descripción y motivo, y queda `DESCARTADO`.
+- CA5: puedo guardar un borrador, visible solo para mí y sin código, con datos incompletos (mínimo el cliente); puedo completarlo y registrarlo, o eliminarlo.
+- CA6: puedo elegir varios tipos de oportunidad; las marcas disponibles son las de esos tipos (§6). Al quitar un tipo se quitan sus marcas.
+- CA7: antes de salir de un formulario con cambios sin guardar, el sistema avisa.
 
 ### HU2 · Ver solicitudes en tablero y lista
 Como usuario quiero ver las solicitudes en tablero o en lista para saber qué está pendiente y atrasado.
@@ -109,6 +111,17 @@ Solo escriben el Ejecutivo dueño y el Ingeniero asignado; cualquier otro recibe
 | `cotizacion` | codigo, monto_centimos, moneda, correo_destino, fecha_envio | 1:1 solicitud |
 | `documento` | nombre, ruta, origen | N:1 solicitud |
 | `historial_estado` | estado, usuario, fecha_hora, motivo, comentario | N:1 solicitud |
+
+**Catálogos** (los sirve la API):
+- Sector: Administrador, Alimentos, Arquitectura, Automotriz, Banco, Cliente Final, Constructora, Educación, Horeca, Industria, Ingeniería, Inmobiliaria, Instalador, Mina, Retail, Salud, Transporte.
+- Marcas por tipo de oportunidad:
+
+| Tipo | Marcas |
+|---|---|
+| VRF / VRV (`VRF_VRV`) | LG, Midea, Daikin |
+| Ventilación Mecánica (`VENTILACION_MECANICA`) | S&P |
+| Refrigeración (`REFRIGERACION`) | Elgin, Copeland |
+| HVAC-R (`HVAC_R`) | todas las anteriores |
 
 Convenciones: `snake_case`, montos en céntimos enteros, fechas `YYYY-MM-DD`, enumeraciones en MAYÚSCULAS.
 

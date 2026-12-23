@@ -41,7 +41,19 @@ export const USUARIOS: (Usuario & { correo: string; activo: boolean })[] = [
 export const publico = ({ id, nombre, rol }: Usuario): Usuario => ({ id, nombre, rol })
 const [ana, bruno, diego, lucia] = USUARIOS.map(publico)
 
-export const MARCAS = ['Boreal', 'Cierzo', 'Nevada Clima', 'Polar Norte', 'Ventora']
+export const SECTORES = [
+  'Administrador', 'Alimentos', 'Arquitectura', 'Automotriz', 'Banco', 'Cliente Final', 'Constructora', 'Educación', 'Horeca',
+  'Industria', 'Ingeniería', 'Inmobiliaria', 'Instalador', 'Mina', 'Retail', 'Salud', 'Transporte',
+]
+/** HVAC-R admite todas las marcas. */
+export const MARCAS: Esquemas['Marca'][] = [
+  { nombre: 'LG', tipos_oportunidad: ['VRF_VRV', 'HVAC_R'] },
+  { nombre: 'Midea', tipos_oportunidad: ['VRF_VRV', 'HVAC_R'] },
+  { nombre: 'Daikin', tipos_oportunidad: ['VRF_VRV', 'HVAC_R'] },
+  { nombre: 'S&P', tipos_oportunidad: ['VENTILACION_MECANICA', 'HVAC_R'] },
+  { nombre: 'Elgin', tipos_oportunidad: ['REFRIGERACION', 'HVAC_R'] },
+  { nombre: 'Copeland', tipos_oportunidad: ['REFRIGERACION', 'HVAC_R'] },
+]
 
 export let clientes: Cliente[]
 export let solicitudes: Solicitud[]
@@ -95,7 +107,7 @@ function semilla(
     descripcion: 'Climatización de ambientes según planos adjuntos.',
     tipo_proyecto: 'SUMINISTRO_E_INSTALACION',
     tipos_oportunidad: [tipo],
-    marcas: ['Boreal'],
+    marcas: [MARCAS.find((m) => m.tipos_oportunidad.includes(tipo))!.nombre],
     prioridad,
     fecha_requerida: dia(vence),
     ejecutivo,
@@ -137,14 +149,16 @@ export function reiniciar() {
   clientes = [
     cli(1, 'Clínica Santa Lucía SAC', 'Salud', 'compras@santalucia.test'),
     cli(2, 'Supermercados El Valle SA', 'Retail', 'proyectos@elvalle.test'),
-    cli(3, 'Constructora Horizonte SAC', 'Construcción', 'obras@horizonte.test'),
+    cli(3, 'Constructora Horizonte SAC', 'Constructora', 'obras@horizonte.test'),
     cli(4, 'Universidad del Pacífico Sur', 'Educación', 'infraestructura@pacificosur.test'),
+    // Le faltan datos en el ERP, para probar que se pueden completar.
+    { numero_documento: '20100000005', nombre: 'Hotel Costa Serena SAC', correo: 'compras@costaserena.test', origen: 'ERP' },
   ]
   const [clinica, valle, horizonte, universidad] = clientes
   solicitudes = [
     semilla(12, clinica, 'Climatización de quirófanos', 'VRF_VRV', 'OPORTUNIDAD', 'ALTA', 3),
     semilla(11, universidad, 'Aulas pabellón C', 'VRF_VRV', 'OPORTUNIDAD', 'MEDIA', 9),
-    semilla(10, valle, 'Tienda Los Olivos', 'OTROS', 'OPORTUNIDAD', 'BAJA', 15, { ejecutivo: bruno, ingeniero: lucia }),
+    semilla(10, valle, 'Tienda Los Olivos', 'HVAC_R', 'OPORTUNIDAD', 'BAJA', 15, { ejecutivo: bruno, ingeniero: lucia }),
     semilla(9, valle, 'Cámara de conservación', 'REFRIGERACION', 'OBSERVADO', 'ALTA', 1, { motivo: 'Falta el plano de planta con medidas.' }),
     semilla(8, valle, 'Sala de procesos', 'REFRIGERACION', 'TRABAJANDO', 'MEDIA', 2),
     semilla(7, horizonte, 'Extracción de sótanos', 'VENTILACION_MECANICA', 'TRABAJANDO', 'ALTA', -1),
@@ -154,7 +168,7 @@ export function reiniciar() {
     semilla(3, valle, 'Almacén de lácteos', 'REFRIGERACION', 'PERDIDO', 'MEDIA', -12, { motivo: 'PRECIO', comentario: 'El cliente eligió una oferta menor.' }),
     semilla(2, clinica, 'Farmacia central', 'VRF_VRV', 'REVISION', 'ALTA', -5, { comentario: 'Pide reducir el número de equipos.' }),
     semilla(2, clinica, 'Farmacia central', 'VRF_VRV', 'OPORTUNIDAD', 'ALTA', 6, { revision: 2, motivo: 'Revisión de SOL-0002' }),
-    semilla(1, horizonte, 'Caseta de ventas', 'OTROS', 'DESCARTADO', 'BAJA', -20, { motivo: 'El cliente canceló el proyecto.' }),
+    semilla(1, horizonte, 'Caseta de ventas', 'HVAC_R', 'DESCARTADO', 'BAJA', -20, { motivo: 'El cliente canceló el proyecto.' }),
     semilla(null, universidad, 'Laboratorio de química', 'VENTILACION_MECANICA', 'BORRADOR', 'MEDIA', 20),
   ]
 }

@@ -20,7 +20,7 @@ export const TIPOS: Record<Esquemas['TipoOportunidad'], string> = {
   VRF_VRV: 'VRF / VRV',
   VENTILACION_MECANICA: 'Ventilación Mecánica',
   REFRIGERACION: 'Refrigeración',
-  OTROS: 'Otros',
+  HVAC_R: 'HVAC-R',
 }
 export const TIPOS_PROYECTO: Record<Esquemas['TipoProyecto'], string> = {
   SUMINISTRO: 'Suministro',

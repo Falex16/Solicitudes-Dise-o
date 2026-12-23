@@ -29,6 +29,8 @@ export const useIngenieros = () =>
 
 export const useMarcas = () => useQuery({ queryKey: ['marcas'], queryFn: () => datos(api.GET('/marcas')) })
 
+export const useSectores = () => useQuery({ queryKey: ['sectores'], queryFn: () => datos(api.GET('/sectores')) })
+
 export const DOCUMENTO = /^(\d{8}|\d{11})$/
 
 /** Busca al cliente cuando el DNI o RUC está completo. `null` significa que no existe. */
