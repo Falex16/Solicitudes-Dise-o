@@ -71,3 +71,5 @@ aside nav{order:1;grid-column:1/-1;display:flex;gap:4px}aside a{padding:8px 10px
 dl>div{display:contents}dd{overflow-wrap:anywhere;white-space:pre-line}
 @media(max-width:560px){dl{grid-template-columns:1fr;gap:0}dd{margin-bottom:8px}}
 .casillas.mal{outline:1px solid var(--bad);outline-offset:4px;border-radius:4px}
+dialog{color:inherit;max-height:92vh;overflow-y:auto}.campos{display:flex;flex-direction:column;gap:12px}.campos>*{min-width:0}
+.aparte{margin-bottom:14px}a[aria-current=page]{border-color:var(--navy)}

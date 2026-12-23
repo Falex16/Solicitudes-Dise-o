@@ -1,6 +1,7 @@
 import { useQuery, type QueryClient } from '@tanstack/react-query'
 import { GRUPOS, type Grupo } from '../etiquetas'
 import { api, datos, ErrorApi, type Esquemas } from './cliente'
+import type { paths } from './esquema'
 
 export interface Filtros {
   grupo: Grupo
@@ -75,3 +76,34 @@ export const eliminarDocumento = (id: number) => datos(api.DELETE('/documentos/{
 
 export const ejecutarAccion = (id: number, body: Esquemas['Accion']) =>
   datos(api.POST('/solicitudes/{id}/acciones', { params: { path: { id } }, body }))
+
+type Archivos<T> = Omit<T, 'archivos'> & { archivos?: File[] }
+type CuerpoSeleccion = NonNullable<paths['/solicitudes/{id}/seleccion']['put']['requestBody']>['content']['multipart/form-data']
+type CuerpoCotizacion = NonNullable<paths['/solicitudes/{id}/cotizacion']['put']['requestBody']>['content']['multipart/form-data']
+type CuerpoResultado = paths['/solicitudes/{id}/resultado']['post']['requestBody']['content']['application/json']
+
+export const guardarSeleccion = (id: number, valores: Archivos<CuerpoSeleccion>) =>
+  datos(
+    api.PUT('/solicitudes/{id}/seleccion', {
+      params: { path: { id } },
+      body: valores as unknown as CuerpoSeleccion,
+      bodySerializer: aFormData,
+    }),
+  )
+
+export const guardarCotizacion = (id: number, valores: Omit<CuerpoCotizacion, 'archivo'> & { archivo?: File }) =>
+  datos(
+    api.PUT('/solicitudes/{id}/cotizacion', {
+      params: { path: { id } },
+      body: valores as unknown as CuerpoCotizacion,
+      bodySerializer: aFormData,
+    }),
+  )
+
+export const enviarCotizacion = (id: number) => datos(api.POST('/solicitudes/{id}/cotizacion/envio', { params: { path: { id } } }))
+
+/** Con REVISION devuelve la nueva revisión. */
+export const registrarResultado = (id: number, body: CuerpoResultado) =>
+  datos(api.POST('/solicitudes/{id}/resultado', { params: { path: { id } }, body }))
+
+export const descargarDocumento = (id: number) => datos(api.GET('/documentos/{id}', { params: { path: { id } }, parseAs: 'blob' }))

@@ -21,6 +21,14 @@ beforeAll(async () => {
   Object.assign(globalThis, { FormData: nativo.constructor, File: FileNode, AbortController: transferableAbortController().constructor })
 })
 
+// jsdom no implementa la apertura de <dialog>.
+HTMLDialogElement.prototype.showModal ??= function () {
+  this.open = true
+}
+HTMLDialogElement.prototype.close ??= function () {
+  this.open = false
+}
+
 afterEach(() => {
   cleanup()
   localStorage.clear()

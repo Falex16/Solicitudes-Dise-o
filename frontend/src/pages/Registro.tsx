@@ -1,13 +1,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ErrorApi, type Esquemas } from '../api/cliente'
 import {
   DOCUMENTO, ejecutarAccion, eliminarBorrador, eliminarDocumento, guardarSolicitud, refrescar, useCliente, useIngenieros, useMarcas,
   useSectores, useSolicitud, type SolicitudNueva,
 } from '../api/solicitudes'
+import { Adjuntos } from '../components/Adjuntos'
 import { Campo, Casillas } from '../components/Campo'
 import { Cargando, Fallo } from '../components/Estado'
+import { CORREO, OBLIGATORIO, useErrores, type Errores } from '../components/formulario'
 import { useAviso } from '../components/Marco'
 import { descartarCambios, useAvisoSalida } from '../components/salida'
 import { hoy, PRIORIDADES, TIPOS, TIPOS_PROYECTO } from '../etiquetas'
@@ -15,15 +17,10 @@ import { hoy, PRIORIDADES, TIPOS, TIPOS_PROYECTO } from '../etiquetas'
 type Solicitud = Esquemas['Solicitud']
 type DatoCliente = 'nombre' | 'sector' | 'correo' | 'telefono'
 const DATOS_CLIENTE: DatoCliente[] = ['nombre', 'sector', 'correo', 'telefono']
-type Errores = Record<string, string>
 /** borrador y registrar: antes de tener código. guardar y reenviar: después. */
 type Modo = 'borrador' | 'registrar' | 'guardar' | 'reenviar'
 
-const EXTENSIONES = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx']
-const MAX_ARCHIVO = 10 * 1024 * 1024
-const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const TELEFONO = /^\+?([ ()-]*\d){6,15}[ ()-]*$/
-const OBLIGATORIO = 'Este dato es obligatorio.'
 
 export const Registro = () => <Preparar />
 
@@ -82,7 +79,6 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
   const navegar = useNavigate()
   const avisar = useAviso()
   const qc = useQueryClient()
-  const formulario = useRef<HTMLFormElement>(null)
 
   const [v, setV] = useState(() => inicial(solicitud))
   // Lo que el usuario escribió sobre el cliente; lo demás se completa con la búsqueda.
@@ -90,7 +86,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
   const [descartar, setDescartar] = useState(false)
   const [nuevos, setNuevos] = useState<File[]>([])
   const [quitados, setQuitados] = useState<number[]>([])
-  const [errores, setErrores] = useState<Errores>({})
+  const { formulario, errores, porRevisar, mostrar, marcar } = useErrores()
   const actual = huella(v, datosCliente, descartar, nuevos, quitados)
   const [guardado, setGuardado] = useState(actual)
   useAvisoSalida(actual !== guardado)
@@ -105,17 +101,10 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
   const ingeniero = v.ingeniero || (p.ingenieros.length === 1 ? String(p.ingenieros[0].id) : '')
   const adjuntos = (solicitud?.documentos ?? []).filter((d) => d.origen === 'COMERCIAL' && !quitados.includes(d.id!))
 
-  const limpiar = (clave: string) => setErrores((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== clave)))
   function poner(cambio: Partial<Valores>, clave: string) {
     setV((previo) => ({ ...previo, ...cambio }))
-    limpiar(clave)
+    marcar(clave)
   }
-
-  useEffect(() => {
-    if (Object.keys(errores).length) formulario.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus()
-    // Solo al validar: al corregir un campo no se mueve el foco.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [errores.intento])
 
   function validar(modo: Modo) {
     const e: Errores = {}
@@ -206,9 +195,6 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
   })
   const ocupado = guardar.isPending || eliminar.isPending
 
-  /** `intento` cambia en cada validación para llevar el foco al primer error. */
-  const mostrar = (e: Errores) => setErrores(Object.keys(e).length ? { ...e, intento: String(Date.now()) } : {})
-
   function enviar(modo: Modo) {
     if (ocupado) return
     const e = validar(modo)
@@ -226,17 +212,6 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
     reenviar: 'Guardar y reenviar',
   }
 
-  function elegirArchivos(lista: FileList | null) {
-    const archivos = [...(lista ?? [])]
-    const malos = archivos.flatMap((a) =>
-      !EXTENSIONES.some((x) => a.name.toLowerCase().endsWith(x)) ? `${a.name}: solo se aceptan PDF, imágenes y archivos de Office.`
-      : a.size > MAX_ARCHIVO ? `${a.name}: pesa más de 10 MB.`
-      : [])
-    limpiar('archivos')
-    if (malos.length) setErrores((e) => ({ ...e, archivos: malos.join(' ') }))
-    setNuevos((n) => [...n, ...archivos.filter((a) => !malos.some((m) => m.startsWith(`${a.name}:`)))])
-  }
-
   const ayudaCliente = !DOCUMENTO.test(v.numero) ? 'Se buscará en el ERP (simulado).'
     : busqueda.isPending ? 'Buscando…'
     : busqueda.isError ? 'No se pudo buscar el cliente.'
@@ -244,7 +219,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
     : 'No existe en el ERP: se registrará como cliente nuevo.'
   function ponerCliente(k: DatoCliente, valor: string) {
     setDatosCliente((d) => ({ ...d, [k]: valor }))
-    limpiar(`cliente_${k}`)
+    marcar(`cliente_${k}`)
   }
   const campoCliente = (k: DatoCliente, titulo: string, tipo = 'text') => (
     <Campo titulo={titulo} opcional={descartar && k !== 'nombre'} error={errores[`cliente_${k}`]}>
@@ -445,35 +420,18 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
             )}
           </Campo>
         ) : (
-          <div className="full">
-            <Campo titulo="Archivos (planos, especificaciones)" error={errores.archivos} ayuda="PDF, imágenes u Office; hasta 10 MB cada uno.">
-              {(a) => (
-                <span className="drop">
-                  <input
-                    {...a}
-                    type="file"
-                    multiple
-                    accept={EXTENSIONES.join()}
-                    onChange={(e) => {
-                      elegirArchivos(e.target.files)
-                      e.target.value = ''
-                    }}
-                  />
-                </span>
-              )}
-            </Campo>
-            <ul className="archivos" aria-label="Archivos adjuntos">
-              {adjuntos.map((d) => (
-                <Archivo key={d.id} nombre={d.nombre!} alQuitar={() => setQuitados((q) => [...q, d.id!])} />
-              ))}
-              {nuevos.map((a, i) => (
-                <Archivo key={`${a.name}-${i}`} nombre={a.name} alQuitar={() => setNuevos((n) => n.filter((x) => x !== a))} />
-              ))}
-            </ul>
-          </div>
+          <Adjuntos
+            titulo="Archivos (planos, especificaciones)"
+            error={errores.archivos}
+            marcar={(m) => marcar('archivos', m)}
+            guardados={adjuntos}
+            alQuitar={(id) => setQuitados((q) => [...q, id])}
+            nuevos={nuevos}
+            setNuevos={setNuevos}
+          />
         )}
         <div className="full">
-          {(guardar.isError || eliminar.isError || Object.keys(errores).some((k) => k !== 'archivos')) && (
+          {(guardar.isError || eliminar.isError || porRevisar) && (
             <p className="error" role="alert">
               {(guardar.error ?? eliminar.error)?.message ?? 'Revisa los datos marcados.'}
             </p>
@@ -504,12 +462,3 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
     </>
   )
 }
-
-const Archivo = ({ nombre, alQuitar }: { nombre: string; alQuitar: () => void }) => (
-  <li className="file">
-    <span>{nombre}</span>
-    <button type="button" className="btn small" aria-label={`Quitar ${nombre}`} onClick={alQuitar}>
-      Quitar
-    </button>
-  </li>
-)

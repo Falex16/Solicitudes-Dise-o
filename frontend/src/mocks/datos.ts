@@ -60,7 +60,19 @@ export let solicitudes: Solicitud[]
 let ultimoId: number
 export const nuevoId = () => ++ultimoId
 
-export const documento = (nombre: string, origen: Origen, contenido = new Blob(['Archivo ficticio de prueba.'])): Documento => ({
+/** Contenido de los archivos de ejemplo: un PDF mínimo que el navegador puede abrir. */
+const PDF = `%PDF-1.4
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 420 200]/Contents 4 0 R/Resources<</Font<</F 5 0 R>>>>>>endobj
+4 0 obj<</Length 58>>stream
+BT /F 18 Tf 40 100 Td (Archivo ficticio de prueba) Tj ET  
+endstream endobj
+5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
+trailer<</Root 1 0 R>>
+%%EOF`
+
+export const documento = (nombre: string, origen: Origen, contenido = new Blob([PDF])): Documento => ({
   id: nuevoId(),
   nombre,
   origen,

@@ -36,3 +36,21 @@ export const GRUPOS = {
   borradores: ['BORRADOR'],
 } satisfies Record<string, Estado[]>
 export type Grupo = keyof typeof GRUPOS
+
+export const MOTIVOS: Record<Esquemas['Motivo'], string> = {
+  PRECIO: 'Precio',
+  PLAZO: 'Plazo',
+  COMPETENCIA: 'Competencia',
+  SIN_RESPUESTA: 'Sin respuesta',
+  OTRO: 'Otro',
+}
+
+/** 4850000 y USD → "USD 48 500.00" */
+export const dinero = (centimos: number, moneda = '') =>
+  `${moneda} ${(centimos / 100).toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ' ')}`.trim()
+
+/** "48500.5" o "48500,5" → 4850050. Sin separador de miles; `null` si no es un monto mayor que cero. */
+export function aCentimos(texto: string) {
+  const [, entero, decimal = ''] = /^(\d{1,11})(?:[.,](\d{1,2}))?$/.exec(texto.trim()) ?? []
+  return Number(entero + decimal.padEnd(2, '0')) || null
+}
