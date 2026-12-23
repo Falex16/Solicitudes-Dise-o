@@ -1,0 +1,315 @@
+openapi: 3.0.3
+info:
+  title: Control de Solicitudes de Diseño
+  version: 0.1.0
+  description: >
+    Montos en céntimos, fechas YYYY-MM-DD, enumeraciones en MAYÚSCULAS. Sesión por cookie;
+    las escrituras exigen la cabecera X-XSRF-TOKEN. GERENCIA recibe 403 en toda escritura.
+    Una transición no permitida responde 409.
+servers:
+  - url: /api
+security:
+  - sesion: []
+
+paths:
+  /sesion:
+    post:
+      summary: Iniciar sesión
+      security: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Credenciales' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Usuario' }
+        '401': { $ref: '#/components/responses/Error' }
+    get:
+      summary: Usuario actual
+      responses:
+        '200': { $ref: '#/components/responses/Usuario' }
+        '401': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Cerrar sesión
+      responses:
+        '204': { description: Sesión cerrada }
+
+  /ingenieros:
+    get:
+      summary: Ingenieros activos
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Usuario' } } } } }
+
+  /clientes/{numero_documento}:
+    get:
+      summary: Buscar cliente (ERP simulado)
+      parameters:
+        - { name: numero_documento, in: path, required: true, schema: { type: string, pattern: '^([0-9]{8}|[0-9]{11})$' } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Cliente' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /solicitudes:
+    get:
+      summary: Listar (tablero y lista)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: tipo, in: query, schema: { $ref: '#/components/schemas/TipoOportunidad' } }
+        - { name: estado, in: query, schema: { type: array, items: { $ref: '#/components/schemas/Estado' } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SolicitudResumen' } } } } }
+    post:
+      summary: Registrar solicitud o guardar borrador
+      requestBody: { required: true, content: { multipart/form-data: { schema: { $ref: '#/components/schemas/SolicitudNueva' } } } }
+      responses:
+        '201': { $ref: '#/components/responses/Solicitud' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /solicitudes/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      summary: Detalle con historial y revisiones
+      responses:
+        '200': { $ref: '#/components/responses/Solicitud' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      summary: Modificar (borrador, OPORTUNIDAD u OBSERVADO)
+      requestBody: { required: true, content: { multipart/form-data: { schema: { $ref: '#/components/schemas/SolicitudNueva' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Solicitud' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /solicitudes/{id}/acciones:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      summary: Atender, observar, reenviar, eliminar selección, descartar o reasignar
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Accion' } } } }
+      responses:
+        '200': { $ref: '#/components/responses/Solicitud' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /solicitudes/{id}/seleccion:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    put:
+      summary: Registrar o modificar la selección técnica
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [asunto, descripcion]
+              properties:
+                asunto: { type: string, maxLength: 150 }
+                descripcion: { type: string, maxLength: 4000 }
+                archivos: { type: array, items: { type: string, format: binary } }
+      responses:
+        '200': { $ref: '#/components/responses/Solicitud' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /solicitudes/{id}/cotizacion:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    put:
+      summary: Guardar la cotización sin enviar
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                correo_destino: { type: string, format: email }
+                asunto: { type: string, maxLength: 150 }
+                descripcion: { type: string, maxLength: 4000 }
+                monto_centimos: { type: integer, format: int64, minimum: 1 }
+                moneda: { $ref: '#/components/schemas/Moneda' }
+                archivo: { type: string, format: binary }
+      responses:
+        '200': { $ref: '#/components/responses/Solicitud' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /solicitudes/{id}/cotizacion/envio:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      summary: Enviar la cotización guardada (correo simulado)
+      responses:
+        '200': { $ref: '#/components/responses/Solicitud' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /solicitudes/{id}/resultado:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    post:
+      summary: Registrar resultado; REVISION devuelve la nueva revisión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resultado]
+              properties:
+                resultado: { type: string, enum: [ADJUDICADO, PERDIDO, REVISION] }
+                motivo: { $ref: '#/components/schemas/Motivo' }
+                comentario: { type: string, maxLength: 1000 }
+      responses:
+        '200': { $ref: '#/components/responses/Solicitud' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /documentos/{id}:
+    parameters: [ { $ref: '#/components/parameters/Id' } ]
+    get:
+      summary: Ver o descargar un archivo
+      responses:
+        '200': { description: Archivo, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      summary: Eliminar un archivo, según el estado
+      responses:
+        '204': { description: Eliminado }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    sesion: { type: apiKey, in: cookie, name: JSESSIONID }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+  responses:
+    Usuario: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Usuario' } } } }
+    Solicitud: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Solicitud' } } } }
+    Error: { description: Error, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Rol: { type: string, enum: [EJECUTIVO, INGENIERO, GERENCIA] }
+    Estado: { type: string, enum: [BORRADOR, OPORTUNIDAD, OBSERVADO, TRABAJANDO, ATENDIDO, ENVIADO, ADJUDICADO, PERDIDO, REVISION, DESCARTADO] }
+    Prioridad: { type: string, enum: [ALTA, MEDIA, BAJA] }
+    Moneda: { type: string, enum: [PEN, USD] }
+    TipoOportunidad: { type: string, enum: [VRF_VRV, VENTILACION_MECANICA, REFRIGERACION, OTROS] }
+    TipoProyecto: { type: string, enum: [SUMINISTRO, SUMINISTRO_E_INSTALACION] }
+    Motivo: { type: string, enum: [PRECIO, PLAZO, COMPETENCIA, SIN_RESPUESTA, OTRO] }
+    Semaforo: { type: string, enum: [VENCIDA, POR_VENCER, A_TIEMPO] }
+    Credenciales:
+      type: object
+      required: [correo, clave]
+      properties: { correo: { type: string, format: email }, clave: { type: string, format: password } }
+    Usuario:
+      type: object
+      required: [id, nombre, rol]
+      properties: { id: { type: integer, format: int64 }, nombre: { type: string }, rol: { $ref: '#/components/schemas/Rol' } }
+    Cliente:
+      type: object
+      required: [numero_documento, nombre]
+      properties:
+        numero_documento: { type: string }
+        nombre: { type: string }
+        sector: { type: string }
+        correo: { type: string, format: email }
+        telefono: { type: string }
+        origen: { type: string, enum: [ERP, NUEVO] }
+    SolicitudNueva:
+      type: object
+      description: Con borrador=true solo se exige cliente.
+      required: [cliente_numero_documento]
+      properties:
+        borrador: { type: boolean, default: false }
+        cliente_numero_documento: { type: string }
+        cliente_nombre: { type: string, description: Obligatorio si el cliente es nuevo }
+        cliente_sector: { type: string }
+        cliente_correo: { type: string, format: email }
+        cliente_telefono: { type: string }
+        proyecto: { type: string, maxLength: 150 }
+        asunto: { type: string, maxLength: 150 }
+        descripcion: { type: string, maxLength: 4000 }
+        observaciones: { type: string, maxLength: 2000 }
+        tipo_proyecto: { $ref: '#/components/schemas/TipoProyecto' }
+        tipos_oportunidad: { type: array, items: { $ref: '#/components/schemas/TipoOportunidad' } }
+        marcas: { type: array, items: { type: string } }
+        ingeniero_id: { type: integer, format: int64 }
+        fecha_requerida: { type: string, format: date }
+        prioridad: { $ref: '#/components/schemas/Prioridad' }
+        evaluacion: { type: string, enum: [OPORTUNIDAD, DESCARTAR] }
+        motivo_descarte: { type: string }
+        archivos: { type: array, items: { type: string, format: binary } }
+    Accion:
+      type: object
+      required: [accion]
+      properties:
+        accion: { type: string, enum: [ATENDER, OBSERVAR, REENVIAR, ELIMINAR_SELECCION, DESCARTAR, REASIGNAR] }
+        motivo: { type: string, description: Obligatorio en OBSERVAR y DESCARTAR }
+        ingeniero_id: { type: integer, format: int64, description: Obligatorio en REASIGNAR }
+    SolicitudResumen:
+      type: object
+      required: [id, estado, cliente_nombre]
+      properties:
+        id: { type: integer, format: int64 }
+        codigo: { type: string, nullable: true, example: SOL-0001-R2 }
+        proyecto: { type: string }
+        cliente_nombre: { type: string }
+        tipos_oportunidad: { type: array, items: { $ref: '#/components/schemas/TipoOportunidad' } }
+        estado: { $ref: '#/components/schemas/Estado' }
+        prioridad: { $ref: '#/components/schemas/Prioridad' }
+        fecha_requerida: { type: string, format: date }
+        semaforo: { $ref: '#/components/schemas/Semaforo' }
+        ingeniero: { $ref: '#/components/schemas/Usuario' }
+    Solicitud:
+      allOf:
+        - $ref: '#/components/schemas/SolicitudResumen'
+        - type: object
+          properties:
+            cliente: { $ref: '#/components/schemas/Cliente' }
+            ejecutivo: { $ref: '#/components/schemas/Usuario' }
+            asunto: { type: string }
+            descripcion: { type: string }
+            observaciones: { type: string }
+            tipo_proyecto: { $ref: '#/components/schemas/TipoProyecto' }
+            marcas: { type: array, items: { type: string } }
+            motivo_observacion: { type: string, nullable: true }
+            seleccion:
+              type: object
+              nullable: true
+              properties: { asunto: { type: string }, descripcion: { type: string } }
+            cotizacion:
+              type: object
+              nullable: true
+              properties:
+                codigo: { type: string }
+                correo_destino: { type: string }
+                asunto: { type: string }
+                descripcion: { type: string }
+                monto_centimos: { type: integer, format: int64 }
+                moneda: { $ref: '#/components/schemas/Moneda' }
+                fecha_envio: { type: string, format: date-time, nullable: true }
+            documentos:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: integer, format: int64 }
+                  nombre: { type: string }
+                  origen: { type: string, enum: [COMERCIAL, INGENIERIA, COTIZACION] }
+            historial:
+              type: array
+              items:
+                type: object
+                properties:
+                  estado: { $ref: '#/components/schemas/Estado' }
+                  usuario: { type: string }
+                  fecha_hora: { type: string, format: date-time }
+                  motivo: { type: string, nullable: true }
+            revisiones: { type: array, items: { $ref: '#/components/schemas/SolicitudResumen' } }
+            acciones_permitidas: { type: array, items: { type: string } }
+    Error:
+      type: object
+      required: [codigo, mensaje]
+      properties:
+        codigo: { type: string }
+        mensaje: { type: string }
+        campos: { type: object, additionalProperties: { type: string } }

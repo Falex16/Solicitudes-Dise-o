@@ -1,0 +1,45 @@
+# Arquitectura · v1 (23-dic-2026)
+
+## 1. Vista general
+```mermaid
+flowchart LR
+  N[Navegador: React + TS] -->|HTTP/JSON, contrato OpenAPI| B[API Spring Boot en capas]
+  B -->|SQL| P[(PostgreSQL)]
+  B --> F[Archivos en disco]
+  B -. Módulo 3 .-> C[API de Claude: NL2SQL, usuario lector]
+  A[Módulo 4: agente frontend y agente backend] -. construyen .-> N
+  A -.-> B
+```
+
+## 2. Stack
+| Capa | Tecnología | Origen |
+|---|---|---|
+| Frontend | React 18, TypeScript 5, Vite 5, TanStack Query 5, React Router 6 | recomendado |
+| Contrato | OpenAPI 3.0 | recomendado |
+| Backend | Java 17, Spring Boot 3.5, Spring Security, Spring JDBC | propio (ADR-0001) |
+| Base de datos | PostgreSQL | recomendado |
+| Migraciones | Flyway | propio (ADR-0001) |
+| IA embebida | API de Claude | recomendado |
+
+## 3. Compatibilidad
+| Par | Puente | Riesgo |
+|---|---|---|
+| Frontend ↔ contrato | `openapi-typescript` genera los tipos | tipos desactualizados: regenerar al cambiar el contrato |
+| Contrato ↔ backend | contrato escrito primero; pruebas por endpoint | no se genera solo desde Java: revisar diferencias |
+| Backend ↔ base de datos | Spring JDBC + Flyway | SQL manual: siempre con parámetros |
+| Base de datos ↔ NL2SQL | usuario de solo lectura | respetar permisos por rol |
+| Repositorio ↔ agentes | CLAUDE.md y `.claude/agents` | — |
+
+## 4. Capas
+- Frontend `frontend/src/`: `pages/`, `components/`, `api/` (cliente y tipos generados), `mocks/`.
+- Backend: paquetes por módulo (`solicitudes`, `clientes`, `usuarios`), cada uno controller → service → repository.
+
+## 5. Convenciones
+Entidades con el mismo nombre en SPEC, contrato, base y frontend. Dominio en español; interfaz en español.
+
+## 6. Seguridad
+Sesión con cookie y CSRF; permisos por rol y por dueño en el service; validación de entrada; archivos por tipo y tamaño; secretos en `.env`.
+
+## 7. Riesgos y pendientes
+- Los prompts del curso asumen FastAPI: hay que adaptarlos.
+- Simulados: ERP de clientes y envío de correo.

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de Solicitudes de Diseño · Prototipo</title>
+<style>
+:root{--navy:#111b33;--navy2:#1e2d52;--red:#d92d45;--bg:#f4f6fa;--card:#fff;--ink:#172033;--mut:#667085;--line:#e4e7ee;
+--ok:#067647;--okb:#e7f6ee;--warn:#93560a;--warnb:#fdf1dc;--bad:#b42318;--badb:#fde8e6;--info:#1d4ed8;--infob:#e8eefc}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:var(--navy);color:#c6cde0;padding:20px 14px}
+.brand{font-weight:700;font-size:19px;color:#fff;margin:0 8px 24px}.brand b{color:var(--red)}
+aside a{display:block;padding:10px 12px;border-radius:8px;color:inherit;text-decoration:none}
+aside a.on{background:var(--navy2);color:#fff}
+aside label{display:block;margin:28px 8px 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+aside select{width:100%;padding:8px;border-radius:8px;background:var(--navy2);color:#fff;border:0}
+main{padding:24px 28px;min-width:0}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}h1{font-size:22px;margin:0;flex:1}h2{font-size:15px;margin:0 0 12px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn.danger{color:var(--bad)}
+.seg{display:inline-flex;background:#e7eaf2;border-radius:10px;padding:3px}.seg button{border:0;background:none;padding:6px 14px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 1px 3px #0002}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+.board{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
+.col{background:#e9ecf4;border-radius:12px;padding:10px;min-height:340px}
+.col h2{display:flex;justify-content:space-between;font-size:13px}
+.tile{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer}
+.tile:hover{box-shadow:0 6px 18px #1118;box-shadow:0 6px 18px #11182722}
+.tile strong{display:block;margin:2px 0}
+.mut{color:var(--mut)}.small{font-size:12px}
+.tag{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:600;margin:4px 4px 0 0;background:#eef0f5}
+.ok{background:var(--okb);color:var(--ok)}.warn{background:var(--warnb);color:var(--warn)}.bad{background:var(--badb);color:var(--bad)}.info{background:var(--infob);color:var(--info)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:12px;color:var(--mut)}
+th button{border:0;background:none;padding:0;cursor:pointer;font-weight:600;color:inherit}
+.scroll{overflow-x:auto}
+.steps{display:flex;list-style:none;padding:0;margin:0 0 16px;gap:4px}
+.steps li{flex:1;text-align:center;font-size:12px;padding-top:8px;border-top:4px solid var(--line);color:var(--mut)}
+.steps li.done{border-color:var(--ok);color:var(--ink)}.steps li.now{border-color:var(--red);color:var(--ink);font-weight:700}
+.two{display:grid;grid-template-columns:2fr 1fr;gap:14px;align-items:start}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}.field>*{font-weight:400}
+dl{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;margin:0}dt{color:var(--mut)}dd{margin:0}
+.file{display:flex;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px}
+.drop{border:2px dashed #c9cfdd;border-radius:10px;padding:18px;text-align:center}
+.time{list-style:none;padding:0;margin:0}.time li{border-left:3px solid var(--line);padding:0 0 12px 12px}
+dialog{border:0;border-radius:14px;padding:22px;width:min(520px,94vw);box-shadow:0 20px 60px #0004}dialog::backdrop{background:#0b1224aa}
+.empty{padding:28px 8px;text-align:center;color:var(--mut)}
+#toast{position:fixed;right:20px;bottom:20px;background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px}#toast:empty{display:none}
+.login{min-height:100vh;display:grid;place-items:center;background:var(--navy)}.login form{width:min(360px,92vw);display:flex;flex-direction:column;gap:12px}
+@media(max-width:860px){.app{grid-template-columns:1fr}.two,.grid{grid-template-columns:1fr}main{padding:16px}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script>
+// Prototipo: datos ficticios en memoria; al recargar se reinicia.
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hoy=new Date(); hoy.setHours(0,0,0,0);
+const dia=n=>{const d=new Date(hoy);d.setDate(d.getDate()+n);return d.toLocaleDateString('sv')};
+const ING=['Diego Salas','Lucía Paredes'];
+const ROLES={EJECUTIVO:'Ejecutivo Comercial',INGENIERO:'Ingeniero de Diseño',GERENCIA:'Gerencia'};
+const NOM={OPORTUNIDAD:'Oportunidad',OBSERVADO:'Observado',TRABAJANDO:'Trabajando',ATENDIDO:'Atendido',ENVIADO:'Enviado',ADJUDICADO:'Adjudicado',PERDIDO:'Perdido',REVISION:'Revisión',DESCARTADO:'Descartado'};
+const ABIERTOS=['OPORTUNIDAD','OBSERVADO','TRABAJANDO','ATENDIDO','ENVIADO'];
+const CLIENTES={'20100000001':'Clínica Santa Lucía SAC','20100000002':'Supermercados El Valle SA','20100000003':'Constructora Horizonte SAC','20100000004':'Universidad del Pacífico Sur'};
+const mk=(n,cliente,proyecto,tipo,estado,prio,vence,ing=ING[0],extra={})=>({codigo:'SOL-'+String(n).padStart(4,'0'),cliente,proyecto,tipo,estado,prio,fecha:dia(vence),ing,
+ desc:'Climatización de ambientes según planos adjuntos.',archivos:['Plano_general.pdf','Especificaciones.xlsx'],hist:[[estado,dia(-4),'Ana Torres','']],...extra});
+let S=[
+ mk(12,CLIENTES['20100000001'],'Climatización de quirófanos','VRF / VRV','OPORTUNIDAD','Alta',3),
+ mk(11,CLIENTES['20100000004'],'Aulas pabellón C','VRF / VRV','OPORTUNIDAD','Media',9),
+ mk(9,CLIENTES['20100000002'],'Cámara de conservación','Refrigeración','OBSERVADO','Alta',1,ING[0],{motivo:'Falta el plano de planta con medidas.'}),
+ mk(7,CLIENTES['20100000003'],'Extracción de sótanos','Ventilación Mecánica','TRABAJANDO','Alta',-1),
+ mk(8,CLIENTES['20100000002'],'Sala de procesos','Refrigeración','TRABAJANDO','Media',2),
+ mk(6,CLIENTES['20100000001'],'Ala de hospitalización','VRF / VRV','ATENDIDO','Media',5,ING[0],{sel:'Sistema VRF de 3 condensadoras.'}),
+ mk(5,CLIENTES['20100000004'],'Auditorio central','VRF / VRV','ENVIADO','Baja',12,ING[0],{sel:'Equipos tipo ducto.',monto:'48 500.00',moneda:'USD'}),
+ mk(4,CLIENTES['20100000003'],'Oficinas torre B','Ventilación Mecánica','ADJUDICADO','Media',-8,ING[0],{sel:'Extractores axiales.',monto:'27 300.00',moneda:'PEN'})];
+let rol='EJECUTIVO', vista='tablero', f={q:'',tipo:'',cerradas:false,orden:'fecha'};
+
+const cerrada=s=>!ABIERTOS.includes(s.estado);
+function sem(s){ if(cerrada(s))return '';const d=Math.round((new Date(s.fecha+'T00:00')-hoy)/864e5);
+ return d<0?`<span class="tag bad">Vencida hace ${-d} d</span>`:d<=2?`<span class="tag warn">Por vencer: ${d} d</span>`:`<span class="tag ok">A tiempo: ${d} d</span>`}
+const estTag=e=>`<span class="tag ${e==='ADJUDICADO'?'ok':e==='PERDIDO'||e==='DESCARTADO'?'bad':e==='OBSERVADO'?'warn':'info'}">${NOM[e]}</span>`;
+const filtradas=()=>S.filter(s=>(!f.tipo||s.tipo===f.tipo)&&(s.codigo+s.cliente+s.proyecto).toLowerCase().includes(f.q.toLowerCase()))
+ .sort((a,b)=>String(a[f.orden]).localeCompare(String(b[f.orden]),'es'));
+
+function lista(){
+ const all=filtradas();
+ if(vista==='tablero'){
+  const cols=f.cerradas?['ADJUDICADO','PERDIDO','REVISION','DESCARTADO']:ABIERTOS;
+  return `<div class="board">${cols.map(e=>{const l=all.filter(s=>s.estado===e);return `<section class="col" aria-label="${NOM[e]}"><h2><span>${NOM[e]}</span><span>${l.length}</span></h2>${l.map(s=>`
+   <button class="tile" data-go="${s.codigo}"><span class="small mut">${s.codigo}</span><strong>${esc(s.proyecto)}</strong><span class="small">${esc(s.cliente)}</span><br>
+   <span class="tag">${s.tipo}</span><span class="tag">${s.prio}</span>${sem(s)}<div class="small mut">${s.ing}</div></button>`).join('')||'<p class="empty">Sin solicitudes</p>'}</section>`}).join('')}</div>`;
+ }
+ const l=all.filter(s=>cerrada(s)===f.cerradas), th=(k,t)=>`<th><button data-ord="${k}">${t}${f.orden===k?' ↓':''}</button></th>`;
+ if(!l.length)return '<div class="card empty">No hay solicitudes con esos filtros.</div>';
+ return `<div class="scroll"><table><thead><tr>${th('codigo','Código')}${th('cliente','Cliente')}${th('proyecto','Proyecto')}${th('tipo','Tipo')}${th('estado','Estado')}${th('prio','Prioridad')}${th('fecha','Fecha requerida')}<th>Ingeniero</th><th></th></tr></thead><tbody>${l.map(s=>`
+  <tr><td>${s.codigo}</td><td>${esc(s.cliente)}</td><td>${esc(s.proyecto)}</td><td>${s.tipo}</td><td>${estTag(s.estado)}</td><td>${s.prio}</td><td>${s.fecha} ${sem(s)}</td><td>${s.ing}</td><td><button class="btn" data-go="${s.codigo}">Ver</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function inicio(){
+ const venc=S.filter(s=>!cerrada(s)&&s.fecha<dia(0)).length, mias={EJECUTIVO:['OBSERVADO','ATENDIDO'],INGENIERO:['OPORTUNIDAD','TRABAJANDO'],GERENCIA:[]}[rol], p=S.filter(s=>mias.includes(s.estado)).length;
+ return `<header><h1>Solicitudes de Diseño</h1>
+  <div class="seg" role="group" aria-label="Vista"><button data-vista="tablero" aria-pressed="${vista==='tablero'}">Tablero</button><button data-vista="lista" aria-pressed="${vista==='lista'}">Lista</button></div>
+  ${rol==='EJECUTIVO'?'<a class="btn pri" href="#nueva">+ Nueva solicitud</a>':''}</header>
+  <p class="mut">${rol==='GERENCIA'?'Vista de consulta.':`Tienes <b>${p}</b> solicitudes esperando una acción tuya.`} ${venc?`<span class="tag bad">${venc} vencida(s)</span>`:''}</p>
+  <div class="filters"><input id="q" type="search" aria-label="Buscar" placeholder="Buscar código, cliente o proyecto" value="${esc(f.q)}" size="34">
+  <select id="tipo" aria-label="Tipo de oportunidad"><option value="">Todos los tipos</option>${['VRF / VRV','Ventilación Mecánica','Refrigeración'].map(t=>`<option ${f.tipo===t?'selected':''}>${t}</option>`).join('')}</select>
+  <label class="btn"><input type="checkbox" id="cerr" ${f.cerradas?'checked':''}> Ver cerradas</label></div><div id="res">${lista()}</div>`;
+}
+
+const PASOS=['OPORTUNIDAD','TRABAJANDO','ATENDIDO','ENVIADO','CIERRE'];
+function acciones(s){
+ const b=(a,t,c='')=>`<button class="btn ${c}" data-act="${a}">${t}</button>`, e=s.estado;
+ if(rol==='GERENCIA'||cerrada(s))return '';
+ if(rol==='INGENIERO')return (e==='OPORTUNIDAD'?b('atender','Atender','pri'):'')+(e==='TRABAJANDO'?b('seleccion','Registrar selección técnica','pri'):'')+(['OPORTUNIDAD','TRABAJANDO'].includes(e)?b('observar','Observar'):'')+(e==='ATENDIDO'?b('seleccion','Modificar selección','pri')+b('borrar','Eliminar selección','danger'):'');
+ return (e==='OBSERVADO'?b('reenviar','Corregir y reenviar','pri'):'')+(e==='ATENDIDO'?b('cotizar','Cotizar y enviar','pri'):'')+(e==='ENVIADO'?b('resultado','Registrar resultado','pri'):'')+b('reasignar','Reasignar ingeniero')+b('descartar','Descartar','danger');
+}
+const files=l=>l.map(a=>`<div class="file"><span>${esc(a)}</span><button class="btn small" data-act="ver">Vista previa</button></div>`).join('');
+function detalle(s){
+ const i=cerrada(s)?4:Math.max(0,PASOS.indexOf(s.estado));
+ const rev=S.filter(x=>x.codigo.split('-R')[0]===s.codigo.split('-R')[0]);
+ return `<header><a class="btn" href="#">← Volver</a><h1>${s.codigo} · ${esc(s.proyecto)}</h1>${estTag(s.estado)}${sem(s)}${acciones(s)}</header>
+ <ol class="steps" aria-label="Avance">${['Oportunidad','Trabajando','Atendido','Enviado','Cierre'].map((t,k)=>`<li class="${k<i?'done':k===i?'now':''}" ${k===i?'aria-current="step"':''}>${t}</li>`).join('')}</ol>
+ ${s.estado==='OBSERVADO'?`<div class="card warn"><b>Observado por Ingeniería:</b> ${esc(s.motivo)}</div>`:''}
+ <div class="two"><div>
+  <div class="card"><h2>Datos de la solicitud</h2><dl><dt>Cliente</dt><dd>${esc(s.cliente)}</dd><dt>Tipo</dt><dd>${s.tipo}</dd><dt>Prioridad</dt><dd>${s.prio}</dd><dt>Fecha requerida</dt><dd>${s.fecha}</dd><dt>Ingeniero</dt><dd>${s.ing}</dd><dt>Requerimiento</dt><dd>${esc(s.desc)}</dd></dl></div>
+  <div class="card"><h2>Archivos de Comercial</h2>${files(s.archivos)}</div>
+  <div class="card"><h2>Selección técnica</h2>${s.sel?`<p>${esc(s.sel)}</p>${files(['Seleccion_tecnica.pdf'])}`:'<p class="empty">Ingeniería todavía no la registra.</p>'}</div>
+  <div class="card"><h2>Cotización</h2>${s.monto?`<p><b>${s.moneda} ${esc(s.monto)}</b></p>${files(['Cotizacion.pdf'])}`:'<p class="empty">Aún sin cotización.</p>'}</div>
+ </div><div>
+  <div class="card"><h2>Revisiones</h2>${rev.map(r=>`<div class="file"><button class="btn" data-go="${r.codigo}">${r.codigo}</button>${estTag(r.estado)}</div>`).join('')}</div>
+  <div class="card"><h2>Historial</h2><ol class="time">${s.hist.map(h=>`<li><b>${NOM[h[0]]}</b><div class="small mut">${h[1]} · ${h[2]}</div>${h[3]?`<div class="small">${esc(h[3])}</div>`:''}</li>`).join('')}</ol></div>
+ </div></div>`;
+}
+
+const campo=(t,html,full)=>`<label class="field ${full?'full':''}">${t}${html}</label>`;
+const sel=(n,l,v)=>`<select name="${n}" required>${l.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select>`;
+function nueva(){return `<header><a class="btn" href="#">← Volver</a><h1>Nueva solicitud</h1></header>
+ <form id="form" class="card grid">
+ ${campo('RUC o DNI del cliente',`<input name="ruc" inputmode="numeric" pattern="[0-9]{8}|[0-9]{11}" required placeholder="Prueba 20100000001">`)}
+ ${campo('Razón social o nombre','<input name="cliente" required><span id="erp" class="small mut" aria-live="polite">Se buscará en el ERP (simulado).</span>')}
+ ${campo('Nombre del proyecto','<input name="proyecto" required>',1)}
+ ${campo('Tipo de oportunidad',sel('tipo',['VRF / VRV','Ventilación Mecánica','Refrigeración']))}
+ ${campo('Ingeniero de Diseño',sel('ing',ING))}
+ ${campo('Fecha requerida',`<input type="date" name="fecha" min="${dia(0)}" required>`)}
+ ${campo('Prioridad',sel('prio',['Alta','Media','Baja'],'Media'))}
+ ${campo('Requerimiento','<textarea name="desc" rows="4" required></textarea>',1)}
+ ${campo('Archivos (planos, especificaciones)','<span class="drop"><input type="file" name="arch" multiple required></span>',1)}
+ <div class="full"><button class="btn pri">Registrar solicitud</button> <button type="button" class="btn" data-act="borrador">Guardar borrador</button></div></form>`}
+
+function render(){
+ const h=decodeURIComponent(location.hash.slice(1));
+ if(h==='ingreso'){$('#root').innerHTML=`<div class="login"><form class="card" id="login"><div class="brand" style="color:var(--ink);margin:0">Frío<b>Andino</b></div><p class="mut">Control de Solicitudes de Diseño</p>
+  ${campo('Perfil de prueba',`<select name="rol">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>`)}<button class="btn pri">Ingresar</button></form></div>`;return}
+ const s=S.find(x=>x.codigo===h);
+ $('#root').innerHTML=`<div class="app"><aside><p class="brand">Frío<b>Andino</b></p><a href="#" class="on">Solicitudes de Diseño</a><a href="#ingreso">Cerrar sesión</a>
+  <label for="rol">Ver como</label><select id="rol">${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${k===rol?'selected':''}>${v}</option>`).join('')}</select></aside>
+  <main>${s?detalle(s):h==='nueva'&&rol==='EJECUTIVO'?nueva():inicio()}</main></div>`;
+}
+const toast=t=>{$('#toast').textContent=t;clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').textContent='',2500)};
+const mover=(s,estado,motivo='')=>{s.estado=estado;s.hist.push([estado,dia(0),ROLES[rol],motivo])};
+
+const DLG={
+ observar:['Observar solicitud',campo('¿Qué falta?','<textarea name="motivo" required rows="3"></textarea>'),(s,d)=>{s.motivo=d.motivo;mover(s,'OBSERVADO',d.motivo)}],
+ reenviar:['Corregir y reenviar',campo('Requerimiento corregido','<textarea name="desc" required rows="3"></textarea>'),(s,d)=>{s.desc=d.desc;mover(s,'OPORTUNIDAD')}],
+ seleccion:['Selección técnica',campo('Asunto','<input name="asunto" required>')+campo('Descripción técnica','<textarea name="sel" required rows="3"></textarea>')+campo('Archivo','<input type="file" required>'),(s,d)=>{s.sel=d.sel;if(s.estado!=='ATENDIDO')mover(s,'ATENDIDO')}],
+ cotizar:['Cotizar y enviar',campo('Correo del cliente','<input type="email" name="correo" required>')+campo('Moneda',sel('moneda',['PEN','USD']))+campo('Monto','<input type="number" name="monto" min="0.01" step="0.01" required>')+campo('Asunto','<input name="asunto" required>')+campo('Mensaje','<textarea name="msg" required></textarea>')+campo('Archivo de cotización','<input type="file" required>'),(s,d)=>{s.moneda=d.moneda;s.monto=(+d.monto).toFixed(2);mover(s,'ENVIADO')}],
+ resultado:['Resultado comercial',campo('Resultado',sel('res',['ADJUDICADO','PERDIDO','REVISION']))+campo('Motivo (obligatorio si es PERDIDO)',sel('motivo',['','Precio','Plazo','Competencia','Sin respuesta','Otro']).replace(' required','')),(s,d)=>{
+   if(d.res==='PERDIDO'&&!d.motivo)return 'Elige el motivo de la pérdida.';
+   mover(s,d.res,d.motivo);
+   if(d.res==='REVISION'){const[base,n=1]=s.codigo.split('-R');const r={...s,codigo:`${base}-R${+n+1}`,estado:'OPORTUNIDAD',sel:'',monto:'',archivos:[...s.archivos],hist:[['OPORTUNIDAD',dia(0),ROLES[rol],'Revisión de '+s.codigo]]};S.unshift(r);location.hash=r.codigo}}],
+ reasignar:['Reasignar ingeniero',campo('Nuevo responsable',sel('ing',ING)),(s,d)=>{s.ing=d.ing;s.hist.push([s.estado,dia(0),ROLES[rol],'Reasignado a '+d.ing])}],
+ descartar:['Descartar solicitud',campo('Motivo','<textarea name="motivo" required rows="3"></textarea>'),(s,d)=>mover(s,'DESCARTADO',d.motivo)]
+};
+const actual=()=>S.find(x=>x.codigo===location.hash.slice(1));
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-go],[data-vista],[data-act],[data-ord]');if(!t)return;
+ const {go,vista:v,act,ord}=t.dataset;
+ if(go)location.hash=go;
+ else if(v){vista=v;render()}
+ else if(ord){f.orden=ord;$('#res').innerHTML=lista()}
+ else if(act==='ver')toast('Aquí se abrirá la vista previa del archivo.');
+ else if(act==='borrador')toast('Borrador guardado (simulado).');
+ else if(act==='cerrar')$('#dlg').close();
+ else if(act==='atender'){mover(actual(),'TRABAJANDO');render()}
+ else if(act==='borrar'){if(confirm('¿Eliminar la selección técnica?')){actual().sel='';mover(actual(),'TRABAJANDO');render()}}
+ else if(DLG[act]){const[titulo,campos]=DLG[act];$('#dlg').innerHTML=`<form id="accion" data-k="${act}"><h2>${titulo}</h2><div style="display:flex;flex-direction:column;gap:10px">${campos}<p id="err" class="tag bad" role="alert" hidden></p><div><button class="btn pri">Confirmar</button> <button type="button" class="btn" data-act="cerrar">Cancelar</button></div></div></form>`;$('#dlg').showModal()}
+});
+document.addEventListener('input',e=>{
+ const t=e.target;
+ if(t.id==='q'){f.q=t.value;$('#res').innerHTML=lista()}
+ if(t.name==='ruc'){const n=CLIENTES[t.value],i=t.form.cliente;if(n)i.value=n;$('#erp').textContent=n?'Encontrado en el ERP.':t.value.length>=8?'No existe en el ERP: se registrará como cliente nuevo.':'Se buscará en el ERP (simulado).'}
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='rol'){rol=t.value;render()}
+ if(t.id==='tipo'){f.tipo=t.value;$('#res').innerHTML=lista()}
+ if(t.id==='cerr'){f.cerradas=t.checked;$('#res').innerHTML=lista()}
+});
+document.addEventListener('submit',e=>{
+ e.preventDefault();const t=e.target,d=Object.fromEntries(new FormData(t));
+ if(t.id==='login'){rol=d.rol;location.hash=''}
+ if(t.id==='form'){const n=Math.max(...S.map(s=>+s.codigo.slice(4,8)))+1;
+  const s=mk(n,d.cliente,d.proyecto,d.tipo,'OPORTUNIDAD',d.prio,0,d.ing,{fecha:d.fecha,desc:d.desc,archivos:[...t.arch.files].map(a=>a.name),hist:[['OPORTUNIDAD',dia(0),ROLES[rol],'']]});
+  S.unshift(s);location.hash=s.codigo;toast(s.codigo+' registrada.')}
+ if(t.id==='accion'){const err=DLG[t.dataset.k][2](actual(),d);if(err){$('#err').textContent=err;$('#err').hidden=false;return}$('#dlg').close();render();toast('Listo.')}
+});
+addEventListener('hashchange',render);
+render();
+</script>
+</body>
+</html>
