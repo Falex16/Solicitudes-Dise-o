@@ -1,6 +1,7 @@
 import { Link, useRoutes } from 'react-router'
 import { Marco, SoloEjecutivo } from './components/Marco'
 import { Ingreso } from './pages/Ingreso'
+import { Solicitudes } from './pages/Solicitudes'
 
 const EnConstruccion = ({ titulo }: { titulo: string }) => (
   <>
@@ -28,11 +29,12 @@ export const App = () =>
     {
       element: <Marco />,
       children: [
-        { path: '/', element: <EnConstruccion titulo="Solicitudes de Diseño" /> },
+        { path: '/', element: <Solicitudes /> },
         {
           element: <SoloEjecutivo />,
           children: [{ path: '/solicitudes/nueva', element: <EnConstruccion titulo="Nueva solicitud" /> }],
         },
+        { path: '/solicitudes/:id', element: <EnConstruccion titulo="Detalle de la solicitud" /> },
         { path: '*', element: <NoEncontrada /> },
       ],
     },
