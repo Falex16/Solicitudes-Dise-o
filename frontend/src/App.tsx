@@ -1,4 +1,4 @@
-import { Link, useRoutes } from 'react-router-dom'
+import { Link, useRoutes } from 'react-router'
 import { Marco, SoloEjecutivo } from './components/Marco'
 import { Ingreso } from './pages/Ingreso'
 

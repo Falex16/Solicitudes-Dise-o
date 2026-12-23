@@ -14,7 +14,7 @@ flowchart LR
 ## 2. Stack
 | Capa | Tecnología | Origen |
 |---|---|---|
-| Frontend | React 18, TypeScript 5, Vite 5, TanStack Query 5, React Router 6 | recomendado |
+| Frontend | React 18, TypeScript 5, Vite 5, TanStack Query 5, React Router 7 | recomendado |
 | Contrato | OpenAPI 3.0 | recomendado |
 | Backend | Java 17, Spring Boot 3.5, Spring Security, Spring JDBC | propio (ADR-0001) |
 | Base de datos | PostgreSQL | recomendado |

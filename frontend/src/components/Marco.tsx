@@ -1,4 +1,4 @@
-import { Navigate, NavLink, Outlet } from 'react-router-dom'
+import { Navigate, NavLink, Outlet } from 'react-router'
 import type { Esquemas } from '../api/cliente'
 import { useSalir, useSesion } from '../api/sesion'
 import { Cargando, Fallo } from './Estado'
