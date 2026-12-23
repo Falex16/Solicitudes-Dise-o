@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import type { Esquemas } from '../api/cliente'
 import { useSesion } from '../api/sesion'
 import { useSolicitudes, type Filtros } from '../api/solicitudes'
-import { Cargando, Fallo } from '../components/Estado'
+import { Cargando, Fallo, Titulo } from '../components/Estado'
 import { EtiquetaEstado, Semaforo } from '../components/Etiquetas'
 import { ESTADOS, GRUPOS, PRIORIDADES, TIPOS, type Grupo } from '../etiquetas'
 
@@ -75,7 +75,7 @@ export function Solicitudes() {
   return (
     <>
       <header>
-        <h1>Solicitudes de Diseño</h1>
+        <Titulo>Solicitudes de Diseño</Titulo>
         <div className="seg" role="group" aria-label="Vista">
           <button aria-pressed={!enLista} onClick={() => cambiar({ vista: '' })}>
             Tablero

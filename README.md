@@ -7,21 +7,19 @@ Proyecto integrador del Diploma de Ingeniería de Software con IA. **Todos los d
 | Entrega | Estado |
 |---|---|
 | Especificación, prototipo, arquitectura, ADR, contrato v0 | listo |
-| Frontend (React) | en curso: fase 4 de 5 (tablero y lista, registro, detalle y todas las acciones) |
+| Frontend (React), con backend simulado | listo |
 | Backend (Spring Boot + PostgreSQL) | pendiente |
 | Consultas en lenguaje natural | pendiente |
 | Agentes | pendiente |
 
-## Ejecutar el frontend
-Requiere Node 20 o superior.
+## Ejecutar desde cero
+1. Instala [Node.js](https://nodejs.org) 22.13 o posterior de la versión 22, o la versión 24.
+2. Abre una terminal en la carpeta `frontend` de este proyecto.
+3. Instala las dependencias: `npm ci`
+4. Inicia la aplicación: `npm run dev`
+5. Abre http://localhost:5173 en Chrome o Edge.
 
-```
-cd frontend
-npm install
-npm run dev
-```
-
-Abre http://localhost:5173 en Chrome o Edge. El backend está simulado: los datos se reinician al recargar la página.
+No hace falta base de datos ni archivo `.env`: el backend está simulado en el navegador. Los datos se reinician al recargar la página.
 
 **Modo demostración:** no hay inicio de sesión. Entra como Ana Torres (Ejecutivo) y el selector "Ver como" del menú cambia de usuario:
 
@@ -33,7 +31,7 @@ Abre http://localhost:5173 en Chrome o Edge. El backend está simulado: los dato
 
 > No publiques esta versión en internet: cualquiera podría elegir cualquier rol. El motivo está en `docs/adr/0002-sin-inicio-de-sesion.md`.
 
-Otros comandos: `npm run build`, `npm run lint`, `npm test` y `npm run tipos` (regenera los tipos desde el contrato).
+Comprobar el código: `npm run build`, `npm run lint` y `npm test`. Al cambiar el contrato: `npm run tipos`.
 
 ## Ver el prototipo
 Abre `docs/prototipo/index.html` con doble clic.

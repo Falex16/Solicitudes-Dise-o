@@ -275,3 +275,13 @@ test('CA7: no avisa sin cambios ni después de guardar', async () => {
   expect(await screen.findByRole('heading', { name: 'Solicitudes de Diseño' })).toBeTruthy()
   expect(confirmar).not.toHaveBeenCalled()
 })
+
+test('un doble clic en "Registrar solicitud" crea una sola', async () => {
+  const u = abrir('/solicitudes/nueva')
+  await escribirCliente(u, '20100000001')
+  await screen.findByText(/^Encontrado en el ERP/)
+  await completar(u, 'Doble clic')
+  await u.dblClick(boton('Registrar solicitud'))
+  expect(await screen.findByRole('heading', { name: 'SOL-0013 · Doble clic' })).toBeTruthy()
+  expect(bd.solicitudes.filter((s) => s.proyecto === 'Doble clic')).toHaveLength(1)
+})

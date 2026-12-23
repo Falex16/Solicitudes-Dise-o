@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ErrorApi, type Esquemas } from '../api/cliente'
 import {
@@ -8,7 +8,7 @@ import {
 } from '../api/solicitudes'
 import { Adjuntos } from '../components/Adjuntos'
 import { Campo, Casillas } from '../components/Campo'
-import { Cargando, Fallo } from '../components/Estado'
+import { Cargando, Fallo, NoDisponible, Titulo } from '../components/Estado'
 import { CORREO, OBLIGATORIO, useErrores, type Errores } from '../components/formulario'
 import { useAviso } from '../components/Marco'
 import { descartarCambios, useAvisoSalida } from '../components/salida'
@@ -28,15 +28,22 @@ export function Edicion() {
   const id = Number(useParams().id)
   const consulta = useSolicitud(id)
   if (consulta.isPending) return <Cargando />
-  if (consulta.isError) return <Fallo error={consulta.error} reintentar={consulta.refetch} />
+  if (consulta.isError)
+    return (
+      <NoDisponible>
+        <Fallo error={consulta.error} reintentar={consulta.refetch} />
+      </NoDisponible>
+    )
   if (!consulta.data.acciones_permitidas?.includes('EDITAR'))
     return (
-      <div className="card empty" role="alert">
-        <p>No puedes editar esta solicitud: no es tuya o su estado ya no lo permite.</p>
-        <Link className="btn" to={`/solicitudes/${id}`}>
-          Ver la solicitud
-        </Link>
-      </div>
+      <NoDisponible>
+        <div className="card empty" role="alert">
+          <p>No puedes editar esta solicitud: no es tuya o su estado ya no lo permite.</p>
+          <Link className="btn" to={`/solicitudes/${id}`}>
+            Ver la solicitud
+          </Link>
+        </div>
+      </NoDisponible>
     )
   return <Preparar key={id} solicitud={consulta.data} />
 }
@@ -47,7 +54,12 @@ function Preparar({ solicitud }: { solicitud?: Solicitud }) {
   const sectores = useSectores()
   const catalogos = [ingenieros, marcas, sectores]
   const fallida = catalogos.find((c) => c.isError)
-  if (fallida) return <Fallo error={fallida.error!} reintentar={() => catalogos.forEach((c) => c.refetch())} />
+  if (fallida)
+    return (
+      <NoDisponible titulo="Formulario no disponible">
+        <Fallo error={fallida.error!} reintentar={() => catalogos.forEach((c) => c.refetch())} />
+      </NoDisponible>
+    )
   if (!ingenieros.data || !marcas.data || !sectores.data) return <Cargando />
   return <Formulario solicitud={solicitud} ingenieros={ingenieros.data} marcas={marcas.data} sectores={sectores.data} />
 }
@@ -221,8 +233,8 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
     setDatosCliente((d) => ({ ...d, [k]: valor }))
     marcar(`cliente_${k}`)
   }
-  const campoCliente = (k: DatoCliente, titulo: string, tipo = 'text') => (
-    <Campo titulo={titulo} opcional={descartar && k !== 'nombre'} error={errores[`cliente_${k}`]}>
+  const campoCliente = (k: DatoCliente, titulo: string, tipo = 'text', ayuda?: ReactNode) => (
+    <Campo titulo={titulo} ayuda={ayuda} opcional={descartar && k !== 'nombre'} error={errores[`cliente_${k}`]}>
       {(a) => (
         <input
           {...a}
@@ -242,7 +254,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
         <Link className="btn" to={!estado ? '/' : estado === 'BORRADOR' ? '/?ver=borradores' : `/solicitudes/${solicitud.id}`}>
           ← Volver
         </Link>
-        <h1>{titulo}</h1>
+        <Titulo>{titulo}</Titulo>
       </header>
       {estado === 'OBSERVADO' && (
         <div className="card warn">
@@ -272,20 +284,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
             </div>
           </fieldset>
         )}
-        <Campo
-          titulo="RUC o DNI del cliente"
-          error={errores.cliente_numero_documento}
-          ayuda={
-            <>
-              {ayudaCliente}{' '}
-              {busqueda.isError && (
-                <button type="button" className="enlace" onClick={() => busqueda.refetch()}>
-                  Reintentar
-                </button>
-              )}
-            </>
-          }
-        >
+        <Campo titulo="RUC o DNI del cliente" error={errores.cliente_numero_documento}>
           {(a) => (
             <input
               {...a}
@@ -300,7 +299,19 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
             />
           )}
         </Campo>
-        {campoCliente('nombre', 'Razón social o nombre')}
+        {campoCliente(
+          'nombre',
+          'Razón social o nombre',
+          'text',
+          <>
+            {ayudaCliente}{' '}
+            {busqueda.isError && (
+              <button type="button" className="enlace" onClick={() => busqueda.refetch()}>
+                Reintentar
+              </button>
+            )}
+          </>,
+        )}
         <Campo titulo="Sector" opcional={descartar} error={errores.cliente_sector}>
           {(a) => (
             <select {...a} value={datoCliente('sector')} onChange={(e) => ponerCliente('sector', e.target.value)}>

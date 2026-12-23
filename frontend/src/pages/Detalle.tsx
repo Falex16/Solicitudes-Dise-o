@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import type { Esquemas } from '../api/cliente'
 import { descargarDocumento, ejecutarAccion, refrescar, useSolicitud } from '../api/solicitudes'
-import { Cargando, Fallo } from '../components/Estado'
+import { Cargando, Fallo, NoDisponible, Titulo } from '../components/Estado'
 import { EtiquetaEstado, Semaforo } from '../components/Etiquetas'
 import { useAviso } from '../components/Marco'
 import { dinero, ESTADOS, GRUPOS, MOTIVOS, PRIORIDADES, TIPOS, TIPOS_PROYECTO } from '../etiquetas'
@@ -16,7 +16,12 @@ export function Detalle() {
   const id = Number(useParams().id)
   const consulta = useSolicitud(id)
   if (consulta.isPending) return <Cargando />
-  if (consulta.isError) return <Fallo error={consulta.error} reintentar={consulta.refetch} />
+  if (consulta.isError)
+    return (
+      <NoDisponible>
+        <Fallo error={consulta.error} reintentar={consulta.refetch} />
+      </NoDisponible>
+    )
   return <Contenido key={id} s={consulta.data} />
 }
 
@@ -41,6 +46,13 @@ function Contenido({ s }: { s: Solicitud }) {
   const navegar = useNavigate()
   const qc = useQueryClient()
   const puede = (a: Accion) => s.acciones_permitidas?.includes(a)
+
+  // Al cambiar de estado desaparece el botón que se usó: el foco pasa al contenido en lugar de perderse.
+  const anterior = useRef(s.estado)
+  useEffect(() => {
+    if (anterior.current !== s.estado && document.activeElement === document.body) document.querySelector('main')?.focus()
+    anterior.current = s.estado
+  }, [s.estado])
 
   function listo(aviso: string, r: Solicitud) {
     setAbierta(undefined)
@@ -86,7 +98,7 @@ function Contenido({ s }: { s: Solicitud }) {
         <Link className="btn" to="/">
           ← Volver
         </Link>
-        <h1>{[s.codigo ?? 'Borrador', s.proyecto].filter(Boolean).join(' · ')}</h1>
+        <Titulo>{[s.codigo ?? 'Borrador', s.proyecto].filter(Boolean).join(' · ')}</Titulo>
         <EtiquetaEstado estado={s.estado} />
         <Semaforo {...s} />
         {puede('EDITAR') && (

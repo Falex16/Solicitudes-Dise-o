@@ -42,8 +42,8 @@ function useAdjuntos(s: Solicitud, origen: string) {
 }
 
 const MOTIVO = {
-  OBSERVAR: { titulo: 'Observar solicitud', campo: '¿Qué falta?', boton: 'Observar', aviso: 'devuelta a Comercial.', ayuda: undefined },
-  DESCARTAR: { titulo: 'Descartar solicitud', campo: 'Motivo', boton: 'Descartar', aviso: 'descartada.', ayuda: 'La solicitud se cierra y no se puede reabrir.' },
+  OBSERVAR: { titulo: 'Observar solicitud', campo: '¿Qué falta?', aviso: 'devuelta a Comercial.', ayuda: undefined },
+  DESCARTAR: { titulo: 'Descartar solicitud', campo: 'Motivo', aviso: 'descartada.', ayuda: 'La solicitud se cierra y no se puede reabrir.' },
 }
 
 export function ConMotivo({ s, cerrar, listo, accion }: Props & { accion: keyof typeof MOTIVO }) {
@@ -53,7 +53,6 @@ export function ConMotivo({ s, cerrar, listo, accion }: Props & { accion: keyof 
     <Dialogo
       titulo={t.titulo}
       valores={motivo}
-      botones={[t.boton]}
       validar={() => faltantes({ motivo })}
       ejecutar={() => ejecutarAccion(s.id, { accion, motivo })}
       alTerminar={(r) => listo(`${r.codigo} ${t.aviso}`, r)}
@@ -76,7 +75,6 @@ export function Reasignar({ s, cerrar, listo }: Props) {
     <Dialogo
       titulo="Reasignar ingeniero"
       valores={id}
-      botones={['Reasignar']}
       validar={() => faltantes({ ingeniero_id: id })}
       ejecutar={() => ejecutarAccion(s.id, { accion: 'REASIGNAR', ingeniero_id: Number(id) })}
       alTerminar={(r) => listo(`${r.codigo} reasignada a ${r.ingeniero?.nombre}.`, r)}
@@ -114,9 +112,8 @@ export function Seleccion({ s, cerrar, listo }: Props) {
   const { hay, huella, quitar, subidos, ...adjuntos } = useAdjuntos(s, 'INGENIERIA')
   return (
     <Dialogo
-      titulo={nueva ? 'Registrar selección técnica' : 'Modificar selección técnica'}
+      titulo="Selección técnica"
       valores={[v, huella]}
-      botones={[nueva ? 'Registrar selección' : 'Guardar cambios']}
       validar={() => ({ ...faltantes(v), ...(!hay && { archivos: 'Adjunta al menos un archivo.' }) })}
       ejecutar={async () => {
         const r = await guardarSeleccion(s.id, { ...v, archivos: adjuntos.nuevos })
@@ -243,7 +240,6 @@ export function Resultado({ s, cerrar, listo }: Props) {
     <Dialogo
       titulo="Resultado comercial"
       valores={v}
-      botones={['Registrar resultado']}
       validar={() => faltantes({ resultado: v.resultado, ...(perdido && { motivo: v.motivo }) })}
       ejecutar={() =>
         registrarResultado(s.id, {
@@ -274,7 +270,7 @@ export function Resultado({ s, cerrar, listo }: Props) {
             )}
           </Campo>
           {perdido && (
-            <Campo titulo="Motivo de la pérdida" error={errores.motivo}>
+            <Campo titulo="Motivo" error={errores.motivo}>
               {(a) => (
                 <select {...a} value={v.motivo} onChange={(e) => (setV({ ...v, motivo: e.target.value }), marcar('motivo'))}>
                   <option value="">Elige un motivo</option>

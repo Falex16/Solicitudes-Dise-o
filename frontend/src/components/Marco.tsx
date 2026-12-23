@@ -1,14 +1,20 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Navigate, NavLink, Outlet, useOutletContext } from 'react-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, Navigate, Outlet, useLocation, useOutletContext } from 'react-router'
 import { useSesion } from '../api/sesion'
 import { Cargando, Fallo } from './Estado'
-
-const enlace = ({ isActive }: { isActive: boolean }) => (isActive ? 'on' : '')
 
 /** Exige sesión y muestra el menú que corresponde al rol. `pie` se muestra bajo el menú. */
 export function Marco({ pie }: { pie?: ReactNode }) {
   const sesion = useSesion()
   const [aviso, setAviso] = useState('')
+  const { pathname } = useLocation()
+  const contenido = useRef<HTMLElement>(null)
+  const anterior = useRef(pathname)
+  // Al cambiar de pantalla, el foco pasa al contenido; si no, quedaría en un enlace que ya no existe.
+  useEffect(() => {
+    if (anterior.current !== pathname) contenido.current?.focus()
+    anterior.current = pathname
+  }, [pathname])
   useEffect(() => {
     if (!aviso) return
     const espera = setTimeout(() => setAviso(''), 4000)
@@ -16,6 +22,12 @@ export function Marco({ pie }: { pie?: ReactNode }) {
   }, [aviso])
   if (sesion.isPending) return <Cargando />
   if (sesion.isError) return <Fallo error={sesion.error} reintentar={sesion.refetch} />
+  // El detalle y la edición pertenecen a "Solicitudes de Diseño", como en el prototipo.
+  const enlace = (a: string, texto: string, activo: boolean) => (
+    <Link to={a} className={activo ? 'on' : ''} aria-current={!activo ? undefined : pathname === a ? 'page' : 'true'}>
+      {texto}
+    </Link>
+  )
   return (
     <div className="app">
       <aside>
@@ -23,18 +35,12 @@ export function Marco({ pie }: { pie?: ReactNode }) {
           Frío<b>Andino</b>
         </p>
         <nav aria-label="Principal">
-          <NavLink to="/" end className={enlace}>
-            Solicitudes de Diseño
-          </NavLink>
-          {sesion.data.rol === 'EJECUTIVO' && (
-            <NavLink to="/solicitudes/nueva" className={enlace}>
-              Nueva solicitud
-            </NavLink>
-          )}
+          {enlace('/', 'Solicitudes de Diseño', pathname !== '/solicitudes/nueva')}
+          {sesion.data.rol === 'EJECUTIVO' && enlace('/solicitudes/nueva', 'Nueva solicitud', pathname === '/solicitudes/nueva')}
         </nav>
         {pie}
       </aside>
-      <main>
+      <main ref={contenido} tabIndex={-1}>
         <Outlet context={setAviso} />
       </main>
       <div id="toast" role="status">

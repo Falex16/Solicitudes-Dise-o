@@ -43,5 +43,5 @@ export function abrir(ruta = '/', usuario?: string) {
       <RouterProvider router={createMemoryRouter(rutas, { initialEntries: [ruta] })} />
     </QueryClientProvider>,
   )
-  return userEvent.setup()
+  return userEvent.setup({ delay: null })
 }

@@ -13,7 +13,8 @@ export function Dialogo(p: {
   titulo: string
   /** Lo que el usuario puede cambiar; sirve para avisar si cierra sin guardar. */
   valores: unknown
-  botones: [principal: string, secundario?: string]
+  /** Por defecto, "Confirmar". */
+  botones?: [principal: string, secundario?: string]
   validar: (modo: Modo) => Errores
   /** Pregunta final antes de enviar, si hace falta. */
   confirmar?: (modo: Modo) => string | undefined
@@ -23,6 +24,7 @@ export function Dialogo(p: {
   children: (c: Pick<ReturnType<typeof useErrores>, 'errores' | 'marcar'>) => ReactNode
 }) {
   const id = useId()
+  const [principal, secundario] = p.botones ?? ['Confirmar']
   const ventana = useRef<HTMLDialogElement>(null)
   const qc = useQueryClient()
   const { formulario, errores, porRevisar, mostrar, marcar } = useErrores()
@@ -93,11 +95,11 @@ export function Dialogo(p: {
           )}
           <div className="botones">
             <button className="btn pri" disabled={envio.isPending}>
-              {envio.isPending ? 'Guardando…' : p.botones[0]}
+              {envio.isPending ? 'Guardando…' : principal}
             </button>
-            {p.botones[1] && (
+            {secundario && (
               <button type="button" className="btn" disabled={envio.isPending} onClick={() => enviar('secundario')}>
-                {p.botones[1]}
+                {secundario}
               </button>
             )}
             <button type="button" className="btn" disabled={envio.isPending} onClick={salir}>

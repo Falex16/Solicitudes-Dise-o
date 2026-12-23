@@ -1,30 +1,10 @@
 import { expect, test } from 'vitest'
 import type { Esquemas } from '../api/cliente'
+import { formulario, pdf, pedir } from '../pruebas'
 import { solicitudes } from './datos'
 
 const ANA = 1, BRUNO = 2, DIEGO = 3, LUCIA = 4, CARLA = 5
 
-async function pedir(usuario: number, metodo: string, camino: string, cuerpo?: object) {
-  const esFormulario = cuerpo instanceof FormData
-  const r = await fetch('http://localhost/api' + camino, {
-    method: metodo,
-    headers: {
-      Cookie: `JSESSIONID=sim-${usuario}; XSRF-TOKEN=t`,
-      'X-XSRF-TOKEN': 't',
-      ...(cuerpo && !esFormulario ? { 'Content-Type': 'application/json' } : {}),
-    },
-    body: esFormulario ? cuerpo : cuerpo && JSON.stringify(cuerpo),
-  })
-  const t = await r.text()
-  return { estado: r.status, cuerpo: t ? JSON.parse(t) : undefined }
-}
-
-function formulario(valores: Record<string, string | File | string[]>) {
-  const fd = new FormData()
-  for (const [k, v] of Object.entries(valores)) for (const x of Array.isArray(v) ? v : [v]) fd.append(k, x)
-  return fd
-}
-const pdf = () => new File(['x'], 'archivo.pdf')
 const id = (numero: number | null) => solicitudes.find((s) => s.numero === numero)!.id
 const NUEVA = {
   cliente_numero_documento: '20100000001', proyecto: 'Sala de espera', asunto: 'Diseño', descripcion: 'Dos ambientes',

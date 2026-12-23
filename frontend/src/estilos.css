@@ -73,3 +73,10 @@ dl>div{display:contents}dd{overflow-wrap:anywhere;white-space:pre-line}
 .casillas.mal{outline:1px solid var(--bad);outline-offset:4px;border-radius:4px}
 dialog{color:inherit;max-height:92vh;overflow-y:auto}.campos{display:flex;flex-direction:column;gap:12px}.campos>*{min-width:0}
 .aparte{margin-bottom:14px}a[aria-current=page]{border-color:var(--navy)}
+main:focus{outline:0}aside :focus-visible{outline-color:#fff}
+.col .empty{color:#566176}
+header .tag,td .tag,.file .tag,p .tag{margin-top:0;vertical-align:middle}.casillas label,th button{min-height:24px}
+input[type=checkbox],input[type=radio]{vertical-align:-2px}
+input::file-selector-button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 14px;font:inherit;font-weight:600;cursor:pointer;margin:0}
+.drop input{padding:0;font-size:0}.drop input::file-selector-button{font-size:14px}
+@media(max-width:560px){header h1{flex:1 1 60%}}

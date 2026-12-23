@@ -1,20 +1,10 @@
-import { Link, type RouteObject } from 'react-router'
+import type { RouteObject } from 'react-router'
+import { NoDisponible } from './components/Estado'
 import { Marco, SoloEjecutivo } from './components/Marco'
 import { AccesoDemo, VerComo } from './demo/ModoDemo'
 import { Detalle } from './pages/Detalle'
 import { Edicion, Registro } from './pages/Registro'
 import { Solicitudes } from './pages/Solicitudes'
-
-const NoEncontrada = () => (
-  <>
-    <header>
-      <h1>Página no encontrada</h1>
-    </header>
-    <Link className="btn" to="/">
-      ← Volver
-    </Link>
-  </>
-)
 
 export const rutas: RouteObject[] = [
   {
@@ -33,7 +23,7 @@ export const rutas: RouteObject[] = [
         ],
       },
       { path: '/solicitudes/:id', element: <Detalle /> },
-      { path: '*', element: <NoEncontrada /> },
+      { path: '*', element: <NoDisponible titulo="Página no encontrada" /> },
     ],
   },
 ]
