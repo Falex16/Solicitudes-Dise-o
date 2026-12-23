@@ -31,15 +31,19 @@ flowchart LR
 | Repositorio ↔ agentes | CLAUDE.md y `.claude/agents` | — |
 
 ## 4. Capas
-- Frontend `frontend/src/`: `pages/`, `components/`, `api/` (cliente y tipos generados), `mocks/`.
+- Frontend `frontend/src/`: `pages/`, `components/`, `api/` (cliente y tipos generados), `mocks/`, `demo/` (acceso automático y "Ver como").
 - Backend: paquetes por módulo (`solicitudes`, `clientes`, `usuarios`), cada uno controller → service → repository.
 
 ## 5. Convenciones
 Entidades con el mismo nombre en SPEC, contrato, base y frontend. Dominio en español; interfaz en español.
 
 ## 6. Seguridad
-Sesión con cookie y CSRF; permisos por rol y por dueño en el service; validación de entrada; archivos por tipo y tamaño; secretos en `.env`.
+Sin inicio de sesión en el MVP (ADR-0002): en modo demostración, `POST /sesion` abre la sesión del usuario de prueba elegido. Al migrar a GESTOR se eliminan `frontend/src/demo/` y ese endpoint; las pantallas siguen leyendo el usuario de `GET /sesion`.
+
+Sesión con cookie y CSRF; 401 sin sesión y 403 sin permiso; permisos por rol y por dueño en el service; validación de entrada; archivos por tipo y tamaño; secretos en `.env`.
 
 ## 7. Riesgos y pendientes
 - Los prompts del curso asumen FastAPI: hay que adaptarlos.
-- Simulados: ERP de clientes y envío de correo.
+- Simulados: ERP de clientes, envío de correo e identidad del usuario.
+- La demostración no debe publicarse en internet: cualquiera podría elegir cualquier rol.
+- Falta definir con GESTOR cómo comparte su sesión y cómo se asigna el rol a cada usuario del ERP.

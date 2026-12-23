@@ -1,11 +1,12 @@
 openapi: 3.0.3
 info:
   title: Control de Solicitudes de Diseño
-  version: 0.2.0
+  version: 0.3.0
   description: >
-    Montos en céntimos, fechas YYYY-MM-DD, enumeraciones en MAYÚSCULAS. Sesión por cookie;
+    Montos en céntimos, fechas YYYY-MM-DD, enumeraciones en MAYÚSCULAS. Sesión por cookie,
+    abierta en modo demostración con POST /sesion y, tras la migración, por GESTOR (ADR-0002);
     las escrituras exigen la cabecera X-XSRF-TOKEN con el valor de la cookie XSRF-TOKEN (legible por
-    JavaScript, la entrega el servidor al iniciar sesión); POST /sesion está exento. GERENCIA recibe 403 en toda escritura.
+    JavaScript, la entrega el servidor al abrir la sesión); POST /sesion está exento. GERENCIA recibe 403 en toda escritura.
     Una transición no permitida responde 409.
 servers:
   - url: /api
@@ -15,21 +16,18 @@ security:
 paths:
   /sesion:
     post:
-      summary: Iniciar sesión
+      summary: Elegir el usuario de prueba (solo modo demostración)
+      description: No pide clave. No debe existir fuera del modo demostración; con GESTOR se elimina.
       security: []
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Credenciales' } } } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/UsuarioDemo' } } } }
       responses:
         '200': { $ref: '#/components/responses/Usuario' }
-        '401': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
     get:
       summary: Usuario actual
       responses:
         '200': { $ref: '#/components/responses/Usuario' }
         '401': { $ref: '#/components/responses/Error' }
-    delete:
-      summary: Cerrar sesión
-      responses:
-        '204': { description: Sesión cerrada }
 
   /ingenieros:
     get:
@@ -224,10 +222,10 @@ components:
       description: Lo que el usuario actual puede hacer con la solicitud en su estado actual
       enum: [EDITAR, ELIMINAR_BORRADOR, ATENDER, OBSERVAR, REENVIAR, REGISTRAR_SELECCION, MODIFICAR_SELECCION, ELIMINAR_SELECCION, COTIZAR, REGISTRAR_RESULTADO, DESCARTAR, REASIGNAR]
     Semaforo: { type: string, enum: [VENCIDA, POR_VENCER, A_TIEMPO] }
-    Credenciales:
+    UsuarioDemo:
       type: object
-      required: [correo, clave]
-      properties: { correo: { type: string, format: email }, clave: { type: string, format: password } }
+      required: [correo]
+      properties: { correo: { type: string, format: email, description: Correo de un usuario de prueba activo } }
     Usuario:
       type: object
       required: [id, nombre, rol]

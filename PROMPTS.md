@@ -20,3 +20,4 @@
 | Fase 1: base, tipos, mocks, ingreso y menú | Contrato 0.2.0, SPEC v1.1, simulador completo, ingreso y menú por rol | Corregido por Claude: MSW no escribe las cookies en la página, las escribe el simulador; router simple en lugar del de datos, que fallaba en las pruebas |
 | Actualiza React Router a la 7 y comprueba el móvil en cada fase | `react-router` 7.18.8; 0 avisos de `npm audit` en la aplicación | Decisión humana: no esperar a la fase 5 para el móvil ni aceptar los avisos |
 | Fase 2: tablero y lista (HU2) | Filtros en la URL, búsqueda, orden, semáforo, cerradas y borradores | Corregido tras revisar en móvil: la lista desbordaba la página y el menú ocupaba demasiado |
+| Quita el inicio de sesión: entrada directa y "Ver como" | Modo demostración en `frontend/src/demo/`, ADR-0002, contrato 0.3.0, SPEC v1.2 | Decisión humana: la identidad vendrá de GESTOR; los permisos se siguen validando en el servidor |

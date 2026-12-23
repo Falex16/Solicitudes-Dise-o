@@ -31,6 +31,13 @@ const NUEVA = {
   ingeniero_id: '3', fecha_requerida: '2099-01-15', prioridad: 'ALTA',
 }
 
+test('solo se puede entrar con un usuario de prueba activo', async () => {
+  const entrar = async (correo: string) => (await fetch('http://localhost/api/sesion', { method: 'POST', body: JSON.stringify({ correo }) })).status
+  expect(await entrar('ana@frioandino.test')).toBe(200)
+  expect(await entrar('raul@frioandino.test')).toBe(422)
+  expect(await entrar('nadie@frioandino.test')).toBe(422)
+})
+
 test('sin sesión responde 401 y sin token CSRF, 403', async () => {
   expect((await fetch('http://localhost/api/solicitudes')).status).toBe(401)
   const r = await fetch('http://localhost/api/solicitudes', { method: 'POST', headers: { Cookie: 'JSESSIONID=sim-1' } })

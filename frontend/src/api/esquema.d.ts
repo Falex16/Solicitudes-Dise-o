@@ -26,7 +26,10 @@ export interface paths {
             };
         };
         put?: never;
-        /** Iniciar sesión */
+        /**
+         * Elegir el usuario de prueba (solo modo demostración)
+         * @description No pide clave. No debe existir fuera del modo demostración; con GESTOR se elimina.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -36,33 +39,15 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["Credenciales"];
+                    "application/json": components["schemas"]["UsuarioDemo"];
                 };
             };
             responses: {
                 200: components["responses"]["Usuario"];
-                401: components["responses"]["Error"];
+                422: components["responses"]["Error"];
             };
         };
-        /** Cerrar sesión */
-        delete: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Sesión cerrada */
-                204: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -615,11 +600,12 @@ export interface components {
         AccionPermitida: "EDITAR" | "ELIMINAR_BORRADOR" | "ATENDER" | "OBSERVAR" | "REENVIAR" | "REGISTRAR_SELECCION" | "MODIFICAR_SELECCION" | "ELIMINAR_SELECCION" | "COTIZAR" | "REGISTRAR_RESULTADO" | "DESCARTAR" | "REASIGNAR";
         /** @enum {string} */
         Semaforo: "VENCIDA" | "POR_VENCER" | "A_TIEMPO";
-        Credenciales: {
-            /** Format: email */
+        UsuarioDemo: {
+            /**
+             * Format: email
+             * @description Correo de un usuario de prueba activo
+             */
             correo: string;
-            /** Format: password */
-            clave: string;
         };
         Usuario: {
             /** Format: int64 */

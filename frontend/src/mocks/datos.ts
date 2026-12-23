@@ -29,9 +29,6 @@ export interface Solicitud
   historial: NonNullable<Detalle['historial']>
 }
 
-/** Clave común de los usuarios de prueba. */
-export const CLAVE = 'prueba123'
-
 export const USUARIOS: (Usuario & { correo: string; activo: boolean })[] = [
   { id: 1, nombre: 'Ana Torres', rol: 'EJECUTIVO', correo: 'ana@frioandino.test', activo: true },
   { id: 2, nombre: 'Bruno Quispe', rol: 'EJECUTIVO', correo: 'bruno@frioandino.test', activo: true },

@@ -1,6 +1,6 @@
 # SPEC · Control de Solicitudes de Diseño
 
-Caso propio (Camino B) · Autor: Fabrizio Peña · Versión: v1.1 · Fecha: 23-dic-2026
+Caso propio (Camino B) · Autor: Fabrizio Peña · Versión: v1.2 · Fecha: 23-dic-2026
 
 > Datos ficticios. Este documento manda: si el código y la SPEC no coinciden, se corrige uno de los dos a propósito.
 
@@ -17,7 +17,8 @@ Con el sistema, cada solicitud tiene un responsable, un estado, un plazo, sus ar
 | Ingeniero de Diseño (`INGENIERO`) | Atender, observar y subir la selección técnica | Solicitudes, Detalle |
 | Gerencia (`GERENCIA`) | Consultar todo, sin modificar nada | Solicitudes, Detalle |
 
-Inicio de sesión con usuarios ficticios de prueba, uno o más por rol.
+Esta versión no tiene inicio de sesión (ADR-0002): es una demostración. Al abrir, entra con el Ejecutivo de prueba y el selector "Ver como" del menú cambia entre los usuarios ficticios, uno o más por rol; la elección se conserva al recargar. Al migrar a GESTOR, el usuario vendrá de la sesión que ya existe allí (usuarios del ERP).
+El rol decide lo que cada uno puede hacer, y siempre lo valida el servidor.
 
 ## 3. Historias de usuario del MVP
 
@@ -90,12 +91,11 @@ Solo escriben el Ejecutivo dueño y el Ingeniero asignado; cualquier otro recibe
 
 | Pantalla | HU | Estados de UI | Datos |
 |---|---|---|---|
-| Ingreso | todas | cargando, error | usuario, clave |
 | Solicitudes (tablero y lista) | HU2 | cargando, vacío, error, éxito | código, cliente, proyecto, estado, prioridad, semáforo, responsable |
 | Registro / edición | HU1, HU3 | cargando, error, éxito | cliente, proyecto, ingeniero, fecha, prioridad, archivos |
 | Detalle (con formularios de selección, cotización y resultado) | HU3–HU6 | cargando, vacío, error, éxito | todo lo de la solicitud |
 
-**Prototipo:** `docs/prototipo/index.html`, navegable y aprobado el 23-dic-2026 (ingreso, tablero, lista, registro y detalle).
+**Prototipo:** `docs/prototipo/index.html`, navegable y aprobado el 23-dic-2026 (tablero, lista, registro y detalle). Su pantalla de ingreso ya no aplica.
 
 ## 6. Entidades
 
@@ -127,11 +127,11 @@ Panel de indicadores: solicitudes abiertas, atrasadas, días promedio de atenci�
 
 ## 9. Fuera de alcance del curso
 
-Integración real con el ERP (se simula con clientes ficticios), correo real y n8n, seguimiento automático, Power BI, administración de usuarios y catálogos, migración a GESTOR, app móvil.
+Integración real con el ERP (se simula con clientes ficticios), correo real y n8n, seguimiento automático, Power BI, inicio de sesión, administración de usuarios y catálogos, migración a GESTOR, app móvil.
 
 ## 10. Requisitos no funcionales
 
-Permisos validados en el servidor · PostgreSQL con migraciones · secretos en `.env` · tipos y tamaño de archivo validados (PDF, imagen, Office; 10 MB) · accesibilidad básica · diseño adaptable · cero datos reales.
+Permisos validados en el servidor · demostración local, no se publica en internet · PostgreSQL con migraciones · secretos en `.env` · tipos y tamaño de archivo validados (PDF, imagen, Office; 10 MB) · accesibilidad básica · diseño adaptable · cero datos reales.
 
 ## 11. Supuestos por confirmar
 

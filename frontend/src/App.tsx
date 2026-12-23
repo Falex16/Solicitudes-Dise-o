@@ -1,6 +1,6 @@
 import { Link, useRoutes } from 'react-router'
 import { Marco, SoloEjecutivo } from './components/Marco'
-import { Ingreso } from './pages/Ingreso'
+import { AccesoDemo, VerComo } from './demo/ModoDemo'
 import { Solicitudes } from './pages/Solicitudes'
 
 const EnConstruccion = ({ titulo }: { titulo: string }) => (
@@ -25,9 +25,12 @@ const NoEncontrada = () => (
 
 export const App = () =>
   useRoutes([
-    { path: '/ingreso', element: <Ingreso /> },
     {
-      element: <Marco />,
+      element: (
+        <AccesoDemo>
+          <Marco pie={<VerComo />} />
+        </AccesoDemo>
+      ),
       children: [
         { path: '/', element: <Solicitudes /> },
         {

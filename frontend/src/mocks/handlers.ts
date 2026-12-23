@@ -27,9 +27,8 @@ const exigir = (campos: Campos) => {
 }
 
 /** El simulador corre en la página, así que escribe las cookies directamente. */
-function escribirCookie(nombre: string, valor: string | null) {
-  if (typeof document !== 'undefined')
-    document.cookie = `${nombre}=${valor ?? ''}; path=/; SameSite=Lax${valor === null ? '; max-age=0' : ''}`
+function escribirCookie(nombre: string, valor: string) {
+  if (typeof document !== 'undefined') document.cookie = `${nombre}=${valor}; path=/; SameSite=Lax`
 }
 
 function responderError(e: unknown) {
@@ -55,12 +54,11 @@ function ruta(
     await delay()
     try {
       const u = bd.USUARIOS.find((x) => x.activo && cookies.JSESSIONID === `sim-${x.id}`)
-      if (!u) throw new ErrorHttp(401, 'Inicia sesión para continuar.')
+      if (!u) throw new ErrorHttp(401, 'No hay una sesión abierta. Recarga la página.')
       if (metodo !== 'get') {
         if (!cookies['XSRF-TOKEN'] || request.headers.get('X-XSRF-TOKEN') !== cookies['XSRF-TOKEN'])
           throw new ErrorHttp(403, 'La petición no trae un token CSRF válido.')
-        if (u.rol === 'GERENCIA' && camino !== '/sesion')
-          throw new ErrorHttp(403, 'Gerencia solo puede consultar.')
+        if (u.rol === 'GERENCIA') throw new ErrorHttp(403, 'Gerencia solo puede consultar.')
       }
       const r = await atender({ request, params: params as Record<string, string>, usuario: bd.publico(u) })
       if (r instanceof Response) return r
@@ -414,20 +412,17 @@ function eliminarDocumento({ params, usuario: u }: Contexto) {
 // ---------- Rutas ----------
 
 export const handlers = [
+  // Solo modo demostración (ADR-0002).
   http.post('*/api/sesion', async ({ request }) => {
     await delay()
-    const { correo, clave } = (await request.json()) as Partial<Esquemas['Credenciales']>
-    const u = bd.USUARIOS.find((x) => x.activo && x.correo === correo?.trim().toLowerCase())
-    if (!u || clave !== bd.CLAVE) return responderError(new ErrorHttp(401, 'Correo o clave incorrectos.'))
+    const { correo } = (await request.json()) as Partial<Esquemas['UsuarioDemo']>
+    const u = bd.USUARIOS.find((x) => x.activo && x.correo === correo)
+    if (!u) return responderError(new ErrorHttp(422, 'El usuario de prueba no existe.', { correo: 'Elige un usuario de prueba.' }))
     escribirCookie('JSESSIONID', `sim-${u.id}`)
     escribirCookie('XSRF-TOKEN', crypto.randomUUID())
     return HttpResponse.json(bd.publico(u))
   }),
   ruta('get', '/sesion', ({ usuario }) => usuario),
-  ruta('delete', '/sesion', () => {
-    escribirCookie('JSESSIONID', null)
-    escribirCookie('XSRF-TOKEN', null)
-  }),
 
   ruta('get', '/ingenieros', () => bd.USUARIOS.filter((u) => u.rol === 'INGENIERO' && u.activo).map(bd.publico)),
   ruta('get', '/marcas', () => bd.MARCAS),
