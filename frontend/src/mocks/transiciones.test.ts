@@ -100,6 +100,7 @@ test.each<[string, Estado, number, string, string, () => object, string[]]>([
   ['acción desconocida', 'OPORTUNIDAD', DIEGO, 'POST', '/acciones', () => ({ accion: 'BORRAR' }), ['accion']],
   ['observar sin motivo', 'OPORTUNIDAD', DIEGO, 'POST', '/acciones', () => ({ accion: 'OBSERVAR', motivo: '  ' }), ['motivo']],
   ['descartar sin motivo', 'ENVIADO', ANA, 'POST', '/acciones', () => ({ accion: 'DESCARTAR' }), ['motivo']],
+  ['motivo muy largo', 'OPORTUNIDAD', DIEGO, 'POST', '/acciones', () => ({ accion: 'OBSERVAR', motivo: largo }), ['motivo']],
   ['reasignar al mismo', 'ENVIADO', ANA, 'POST', '/acciones', () => ({ accion: 'REASIGNAR', ingeniero_id: 3 }), ['ingeniero_id']],
   ['reasignar a quien no es ingeniero', 'ENVIADO', ANA, 'POST', '/acciones', () => ({ accion: 'REASIGNAR', ingeniero_id: 2 }), ['ingeniero_id']],
   ['selección vacía', 'TRABAJANDO', DIEGO, 'PUT', '/seleccion', () => formulario({}), ['asunto', 'descripcion']],

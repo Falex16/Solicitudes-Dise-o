@@ -3,7 +3,8 @@ import type { Esquemas } from '../api/cliente'
 import { Campo } from './Campo'
 
 const EXTENSIONES = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx']
-const MAX_ARCHIVO = 10 * 1024 * 1024
+const MB = 1024 * 1024
+const peso = (archivos: File[]) => archivos.reduce((n, a) => n + a.size, 0)
 
 /** Elige archivos nuevos y permite quitar los ya guardados. Con `uno`, el nuevo reemplaza al anterior. */
 export function Adjuntos(p: {
@@ -20,16 +21,22 @@ export function Adjuntos(p: {
     const archivos = [...(lista ?? [])]
     const malos = archivos.flatMap((a) =>
       !EXTENSIONES.some((x) => a.name.toLowerCase().endsWith(x)) ? `${a.name}: solo se aceptan PDF, imágenes y archivos de Office.`
-      : a.size > MAX_ARCHIVO ? `${a.name}: pesa más de 10 MB.`
+      : a.size > 10 * MB ? `${a.name}: pesa más de 10 MB.`
+      : a.name.length > 255 ? `${a.name}: el nombre tiene más de 255 caracteres.`
       : [])
-    p.marcar(malos.join(' '))
     const buenos = archivos.filter((a) => !malos.some((m) => m.startsWith(`${a.name}:`)))
-    if (buenos.length) p.setNuevos((n) => (p.uno ? buenos : [...n, ...buenos]))
+    const todos = p.uno ? buenos : [...p.nuevos, ...buenos]
+    const exceso =
+      todos.length > 10 ? 'Máximo 10 archivos por envío: guarda y agrega el resto después.'
+      : peso(todos) > 50 * MB ? 'Los archivos nuevos superan 50 MB en total: guarda y agrega el resto después.'
+      : ''
+    p.marcar([...malos, exceso].filter(Boolean).join(' '))
+    if (buenos.length && !exceso) p.setNuevos(todos)
   }
   const guardados = p.uno && p.nuevos.length ? [] : p.guardados
   return (
     <div className="full">
-      <Campo titulo={p.titulo} error={p.error} ayuda="PDF, imágenes u Office; hasta 10 MB cada uno.">
+      <Campo titulo={p.titulo} error={p.error} ayuda={`PDF, imágenes u Office; hasta 10 MB${p.uno ? '' : ' cada uno, 10 archivos y 50 MB por envío'}.`}>
         {(a) => (
           <span className="drop">
             <input

@@ -71,7 +71,8 @@ function Contenido({ s }: { s: Solicitud }) {
     directa.reset()
     if (a === 'ATENDER') directa.mutate(a)
     else if (a === 'ELIMINAR_SELECCION') {
-      if (confirm('¿Eliminar la selección técnica y sus archivos? No se puede deshacer.')) directa.mutate(a)
+      const que = s.cotizacion ? 'la selección técnica, la cotización guardada y sus archivos' : 'la selección técnica y sus archivos'
+      if (confirm(`¿Eliminar ${que}? No se puede deshacer.`)) directa.mutate(a)
     } else setAbierta(a)
   }
   const formulario = { s, listo, cerrar: () => setAbierta(undefined) }

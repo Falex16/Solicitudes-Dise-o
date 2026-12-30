@@ -17,6 +17,7 @@ import { hoy, PRIORIDADES, TIPOS, TIPOS_PROYECTO } from '../etiquetas'
 type Solicitud = Esquemas['Solicitud']
 type DatoCliente = 'nombre' | 'sector' | 'correo' | 'telefono'
 const DATOS_CLIENTE: DatoCliente[] = ['nombre', 'sector', 'correo', 'telefono']
+const LARGO: Partial<Record<DatoCliente, number>> = { nombre: 200, correo: 254, telefono: 30 }
 /** borrador y registrar: antes de tener código. guardar y reenviar: después. */
 type Modo = 'borrador' | 'registrar' | 'guardar' | 'reenviar'
 
@@ -87,6 +88,8 @@ const huella = (v: Valores, cliente: object, descartar: boolean, nuevos: File[],
 function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][]; marcas: Esquemas['Marca'][]; sectores: string[] }) {
   const { solicitud } = p
   const estado = solicitud?.estado
+  /** Todas las revisiones de una solicitud tienen el mismo cliente. */
+  const esRevision = /-R\d+$/.test(solicitud?.codigo ?? '')
   const sinRegistrar = !estado || estado === 'BORRADOR'
   const navegar = useNavigate()
   const avisar = useAviso()
@@ -105,8 +108,8 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
 
   const busqueda = useCliente(v.numero)
   const cliente = busqueda.data
-  /** En un cliente existente el nombre no se cambia; los demás datos se pueden corregir. */
-  const fijo = (k: DatoCliente) => k === 'nombre' && !!cliente
+  /** El nombre de un cliente del ERP no se cambia; los demás datos se pueden corregir. */
+  const fijo = (k: DatoCliente) => k === 'nombre' && cliente?.origen === 'ERP'
   const datoCliente = (k: DatoCliente) => (fijo(k) ? undefined : datosCliente[k]) ?? cliente?.[k] ?? ''
   const marcasDe = (tipos: Valores['tipos']) => p.marcas.filter((m) => m.tipos_oportunidad.some((t) => tipos.includes(t))).map((m) => m.nombre)
   // HU1 CA3: con un solo ingeniero activo, ya viene elegido.
@@ -122,7 +125,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
     const e: Errores = {}
     if (!DOCUMENTO.test(v.numero)) e.cliente_numero_documento = 'Ingresa un DNI (8 dígitos) o un RUC (11 dígitos).'
     else if (busqueda.isPending || busqueda.isError) e.cliente_numero_documento = 'Todavía no se pudo comprobar el cliente.'
-    else if (!datoCliente('nombre').trim()) e.cliente_nombre = 'Es un cliente nuevo: ingresa su nombre.'
+    else if (!datoCliente('nombre').trim()) e.cliente_nombre = cliente ? OBLIGATORIO : 'Es un cliente nuevo: ingresa su nombre.'
     const correo = datoCliente('correo').trim()
     const telefono = datoCliente('telefono').trim()
     if (correo && !CORREO.test(correo)) e.cliente_correo = 'Ingresa un correo válido.'
@@ -227,7 +230,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
   const ayudaCliente = !DOCUMENTO.test(v.numero) ? 'Se buscará en el ERP (simulado).'
     : busqueda.isPending ? 'Buscando…'
     : busqueda.isError ? 'No se pudo buscar el cliente.'
-    : cliente ? `${cliente.origen === 'ERP' ? 'Encontrado en el ERP' : 'Cliente ya registrado'}. Puedes corregir sector, correo y teléfono.`
+    : cliente ? cliente.origen === 'ERP' ? 'Encontrado en el ERP. Puedes corregir sector, correo y teléfono.' : 'Cliente ya registrado. Puedes corregir sus datos.'
     : 'No existe en el ERP: se registrará como cliente nuevo.'
   function ponerCliente(k: DatoCliente, valor: string) {
     setDatosCliente((d) => ({ ...d, [k]: valor }))
@@ -239,6 +242,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
         <input
           {...a}
           type={tipo}
+          maxLength={LARGO[k]}
           readOnly={fijo(k)}
           value={datoCliente(k)}
           onChange={(e) => ponerCliente(k, e.target.value)}
@@ -290,6 +294,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
               {...a}
               inputMode="numeric"
               maxLength={11}
+              readOnly={esRevision}
               placeholder="Prueba 20100000001"
               value={v.numero}
               onChange={(e) => {
@@ -427,7 +432,7 @@ function Formulario(p: { solicitud?: Solicitud; ingenieros: Esquemas['Usuario'][
         {descartar ? (
           <Campo titulo="Motivo del descarte" ancho error={errores.motivo_descarte}>
             {(a) => (
-              <textarea {...a} rows={3} value={v.motivo} onChange={(e) => poner({ motivo: e.target.value }, 'motivo_descarte')} />
+              <textarea {...a} rows={3} maxLength={1000} value={v.motivo} onChange={(e) => poner({ motivo: e.target.value }, 'motivo_descarte')} />
             )}
           </Campo>
         ) : (

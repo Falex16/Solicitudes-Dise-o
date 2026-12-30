@@ -33,7 +33,7 @@ HTMLDialogElement.prototype.close ??= function () {
 afterEach(() => {
   cleanup()
   localStorage.clear()
-  document.cookie = 'JSESSIONID=; max-age=0; path=/'
+  document.cookie = 'SIM_SESION=; max-age=0; path=/'
 })
 
 /** Muestra la aplicación en una ruta; con `usuario`, como si ya se hubiera elegido en "Ver como". */

@@ -14,6 +14,8 @@ const TIPOS_PROYECTO = ['SUMINISTRO', 'SUMINISTRO_E_INSTALACION']
 const MOTIVOS = ['PRECIO', 'PLAZO', 'COMPETENCIA', 'SIN_RESPUESTA', 'OTRO']
 const EXTENSIONES = /\.(pdf|png|jpe?g|webp|docx?|xlsx?|pptx?)$/i
 const MAX_ARCHIVO = 10 * 1024 * 1024
+const MAX_PETICION = 50 * 1024 * 1024
+const MAX_ARCHIVOS = 10
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const TELEFONO = /^\+?([ ()-]*\d){6,15}[ ()-]*$/
 const DATOS_CLIENTE = ['nombre', 'sector', 'correo', 'telefono'] as const
@@ -28,7 +30,10 @@ const exigir = (campos: Campos) => {
   if (Object.keys(campos).length) invalido(campos)
 }
 
-/** El simulador corre en la página, así que escribe las cookies directamente. */
+/**
+ * El simulador corre en la página, así que escribe las cookies directamente. La de sesión tiene nombre propio:
+ * una HttpOnly del mismo nombre, dejada en localhost por otra aplicación o por el backend real, no se podría reemplazar.
+ */
 function escribirCookie(nombre: string, valor: string) {
   if (typeof document !== 'undefined') document.cookie = `${nombre}=${valor}; path=/; SameSite=Lax`
 }
@@ -43,6 +48,8 @@ interface Contexto {
   request: Request
   params: Record<string, string>
   usuario: Usuario
+  /** Vacío si la petición no es un formulario. */
+  fd: FormData
 }
 
 /** Ruta con sesión, CSRF y bloqueo de escritura para GERENCIA. */
@@ -55,14 +62,17 @@ function ruta(
   return http[metodo](`*/api${camino}`, async ({ request, params, cookies }) => {
     await delay()
     try {
-      const u = bd.USUARIOS.find((x) => x.activo && cookies.JSESSIONID === `sim-${x.id}`)
+      const u = bd.USUARIOS.find((x) => x.activo && cookies.SIM_SESION === `sim-${x.id}`)
       if (!u) throw new ErrorHttp(401, 'No hay una sesión abierta. Recarga la página.')
       if (metodo !== 'get') {
         if (!cookies['XSRF-TOKEN'] || request.headers.get('X-XSRF-TOKEN') !== cookies['XSRF-TOKEN'])
           throw new ErrorHttp(403, 'La petición no trae un token CSRF válido.')
         if (u.rol === 'GERENCIA') throw new ErrorHttp(403, 'Gerencia solo puede consultar.')
       }
-      const r = await atender({ request, params: params as Record<string, string>, usuario: bd.publico(u) })
+      const fd = request.headers.get('Content-Type')?.startsWith('multipart/') ? await request.formData() : new FormData()
+      if ([...fd.values()].reduce((n, v) => n + (typeof v === 'string' ? 0 : v.size), 0) > MAX_PETICION)
+        throw new ErrorHttp(413, 'El envío supera 50 MB en total. Adjunta los archivos en partes.')
+      const r = await atender({ request, params: params as Record<string, string>, usuario: bd.publico(u), fd })
       if (r instanceof Response) return r
       return r === undefined
         ? new HttpResponse(null, { status: 204 })
@@ -148,7 +158,8 @@ function mover(s: Solicitud, u: Usuario, estado: Estado, motivo: string | null =
 /** Deja constancia de un cambio que no mueve el estado. */
 const anotar = (s: Solicitud, u: Usuario, texto: string) => mover(s, u, s.estado, texto)
 
-const texto = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
+/** El navegador envía los saltos de línea como \r\n: se cuentan como uno, igual que en la pantalla. */
+const texto = (fd: FormData, k: string) => String(fd.get(k) ?? '').replaceAll('\r\n', '\n').trim()
 
 function largo(campos: Campos, valores: Record<string, string>, limites: Record<string, number>) {
   for (const [k, max] of Object.entries(limites))
@@ -160,6 +171,8 @@ function leerArchivos(fd: FormData, k: string, campos: Campos) {
   const archivos = fd.getAll(k).filter((a): a is File => typeof a !== 'string' && (a.size > 0 || a.name !== ''))
   if (archivos.some((a) => !EXTENSIONES.test(a.name))) campos[k] = 'Solo se aceptan PDF, imágenes y archivos de Office.'
   else if (archivos.some((a) => a.size > MAX_ARCHIVO)) campos[k] = 'Cada archivo puede pesar hasta 10 MB.'
+  else if (archivos.some((a) => a.name.length > 255)) campos[k] = 'El nombre de cada archivo puede tener hasta 255 caracteres.'
+  else if (archivos.length > MAX_ARCHIVOS) campos[k] = `Máximo ${MAX_ARCHIVOS} archivos por envío.`
   return archivos
 }
 const adjuntar = (s: Solicitud, archivos: File[], origen: Documento['origen']) =>
@@ -167,20 +180,22 @@ const adjuntar = (s: Solicitud, archivos: File[], origen: Documento['origen']) =
 const contar = (s: Solicitud | undefined, origen: Documento['origen']) =>
   s?.documentos.filter((d) => d.origen === origen).length ?? 0
 
+/** Date.parse acepta días que no existen, como 2026-02-30, y los pasa al mes siguiente. */
+const esFecha = (f: string) => !Number.isNaN(Date.parse(f)) && new Date(f).toISOString().startsWith(f)
+
 const ingenieroActivo = (id: unknown) => {
   const i = bd.USUARIOS.find((x) => x.id === Number(id) && x.rol === 'INGENIERO' && x.activo)
   return i && bd.publico(i)
 }
 
-async function guardarSolicitud({ request, usuario: u }: Contexto, previa?: Solicitud) {
-  const fd = await request.formData()
+function guardarSolicitud({ fd, usuario: u }: Contexto, previa?: Solicitud) {
   const v = Object.fromEntries(
     ['cliente_numero_documento', 'cliente_nombre', 'cliente_sector', 'cliente_correo', 'cliente_telefono', 'proyecto', 'asunto',
       'descripcion', 'observaciones', 'tipo_proyecto', 'ingeniero_id', 'fecha_requerida', 'prioridad', 'evaluacion', 'motivo_descarte',
     ].map((k) => [k, texto(fd, k)]),
   )
-  const tipos = fd.getAll('tipos_oportunidad').map(String)
-  const marcas = fd.getAll('marcas').map(String).filter(Boolean)
+  const tipos = [...new Set(fd.getAll('tipos_oportunidad').map(String))]
+  const marcas = [...new Set(fd.getAll('marcas').map(String).filter(Boolean))]
   const borrador = fd.get('borrador') === 'true'
   const porRegistrar = !previa || previa.estado === 'BORRADOR'
   const descartar = v.evaluacion === 'DESCARTAR' && !borrador
@@ -188,12 +203,17 @@ async function guardarSolicitud({ request, usuario: u }: Contexto, previa?: Soli
   const archivos = leerArchivos(fd, 'archivos', campos)
   const cliente = bd.clientes.find((c) => c.numero_documento === v.cliente_numero_documento)
 
-  // En un cliente existente el nombre no se cambia; los demás datos se pueden corregir.
-  const editables = DATOS_CLIENTE.filter((k) => !cliente || k !== 'nombre')
+  // El nombre de un cliente del ERP no se cambia; los demás datos se pueden corregir.
+  const editables = DATOS_CLIENTE.filter((k) => k !== 'nombre' || cliente?.origen !== 'ERP')
 
-  largo(campos, v, { proyecto: 150, asunto: 150, descripcion: 4000, observaciones: 2000 })
+  largo(campos, v, {
+    proyecto: 150, asunto: 150, descripcion: 4000, observaciones: 2000, motivo_descarte: 1000,
+    cliente_correo: 254, cliente_telefono: 30, ...(editables.includes('nombre') && { cliente_nombre: 200 }),
+  })
   if (!/^(\d{8}|\d{11})$/.test(v.cliente_numero_documento))
     campos.cliente_numero_documento = 'Ingresa un DNI (8 dígitos) o un RUC (11 dígitos).'
+  else if (previa && previa.revision > 1 && v.cliente_numero_documento !== previa.cliente.numero_documento)
+    campos.cliente_numero_documento = 'El cliente de una revisión no se puede cambiar.'
   else if (!cliente && !v.cliente_nombre) campos.cliente_nombre = 'Es un cliente nuevo: ingresa su nombre.'
   const enviado = (k: (typeof DATOS_CLIENTE)[number]) => (editables.includes(k) ? v[`cliente_${k}`] : '')
   if (enviado('correo') && !CORREO.test(enviado('correo'))) campos.cliente_correo = 'Ingresa un correo válido.'
@@ -207,7 +227,7 @@ async function guardarSolicitud({ request, usuario: u }: Contexto, previa?: Soli
   if (v.evaluacion && !['OPORTUNIDAD', 'DESCARTAR'].includes(v.evaluacion)) campos.evaluacion = 'Elige una evaluación válida.'
   if (v.ingeniero_id && !ingenieroActivo(v.ingeniero_id)) campos.ingeniero_id = 'Elige un ingeniero activo.'
   if (v.fecha_requerida) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.fecha_requerida) || Number.isNaN(Date.parse(v.fecha_requerida)))
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.fecha_requerida) || !esFecha(v.fecha_requerida))
       campos.fecha_requerida = 'Ingresa una fecha válida.'
     // Una solicitud ya registrada puede conservar su fecha aunque haya vencido.
     else if (!borrador && !descartar && v.fecha_requerida < dia() && (porRegistrar || v.fecha_requerida !== previa.fecha_requerida))
@@ -236,6 +256,12 @@ async function guardarSolicitud({ request, usuario: u }: Contexto, previa?: Soli
 
   const s: Solicitud =
     previa ?? { id: bd.nuevoId(), numero: null, revision: 1, estado: 'BORRADOR', cliente: final, ejecutivo: u, documentos: [], historial: [] }
+  const ingeniero = v.ingeniero_id ? ingenieroActivo(v.ingeniero_id) : undefined
+  const cambios = [
+    'Datos modificados',
+    s.cliente !== final && `Cliente cambiado a ${final.nombre}`,
+    ingeniero?.id !== s.ingeniero?.id && `Reasignado a ${ingeniero?.nombre}`,
+  ]
   Object.assign(s, {
     cliente: final,
     proyecto: v.proyecto || undefined,
@@ -245,13 +271,13 @@ async function guardarSolicitud({ request, usuario: u }: Contexto, previa?: Soli
     tipo_proyecto: v.tipo_proyecto || undefined,
     tipos_oportunidad: tipos,
     marcas,
-    ingeniero: v.ingeniero_id ? ingenieroActivo(v.ingeniero_id) : undefined,
+    ingeniero,
     fecha_requerida: v.fecha_requerida || undefined,
     prioridad: v.prioridad || undefined,
   })
   adjuntar(s, archivos, 'COMERCIAL')
   if (!previa) bd.solicitudes.unshift(s)
-  if (!porRegistrar) anotar(s, u, 'Datos modificados')
+  if (!porRegistrar) anotar(s, u, cambios.filter(Boolean).join('. '))
   else if (!borrador) {
     s.numero = Math.max(0, ...bd.solicitudes.map((x) => x.numero ?? 0)) + 1
     mover(s, u, descartar ? 'DESCARTADO' : 'OPORTUNIDAD', descartar ? v.motivo_descarte : null)
@@ -269,6 +295,9 @@ async function ejecutarAccion({ request, params, usuario: u }: Contexto) {
   autorizar(s, u, accion)
   const motivo = cuerpo.motivo?.trim() ?? ''
   if ((accion === 'OBSERVAR' || accion === 'DESCARTAR') && !motivo) invalido({ motivo: 'Escribe el motivo.' })
+  const campos: Campos = {}
+  largo(campos, { motivo }, { motivo: 1000 })
+  exigir(campos)
   switch (accion) {
     case 'ATENDER':
       mover(s, u, 'TRABAJANDO')
@@ -282,9 +311,11 @@ async function ejecutarAccion({ request, params, usuario: u }: Contexto) {
       mover(s, u, 'OPORTUNIDAD')
       break
     case 'ELIMINAR_SELECCION':
+      // La cotización guardada se basaba en esta selección: no debe poder enviarse después.
+      mover(s, u, 'TRABAJANDO', s.cotizacion ? 'Selección técnica y cotización guardada eliminadas' : 'Selección técnica eliminada')
       s.seleccion = null
-      s.documentos = s.documentos.filter((d) => d.origen !== 'INGENIERIA')
-      mover(s, u, 'TRABAJANDO', 'Selección técnica eliminada')
+      s.cotizacion = null
+      s.documentos = s.documentos.filter((d) => d.origen === 'COMERCIAL')
       break
     case 'DESCARTAR':
       mover(s, u, 'DESCARTADO', motivo)
@@ -300,11 +331,10 @@ async function ejecutarAccion({ request, params, usuario: u }: Contexto) {
   return detalle(s, u)
 }
 
-async function guardarSeleccion({ request, params, usuario: u }: Contexto) {
+function guardarSeleccion({ fd, params, usuario: u }: Contexto) {
   const s = buscar(params.id)
   const nueva = s.estado !== 'ATENDIDO'
   autorizar(s, u, nueva ? 'REGISTRAR_SELECCION' : 'MODIFICAR_SELECCION')
-  const fd = await request.formData()
   const v = { asunto: texto(fd, 'asunto'), descripcion: texto(fd, 'descripcion') }
   const campos: Campos = {}
   const archivos = leerArchivos(fd, 'archivos', campos)
@@ -320,14 +350,13 @@ async function guardarSeleccion({ request, params, usuario: u }: Contexto) {
   return detalle(s, u)
 }
 
-async function guardarCotizacion({ request, params, usuario: u }: Contexto) {
+function guardarCotizacion({ fd, params, usuario: u }: Contexto) {
   const s = buscar(params.id)
   autorizar(s, u, 'COTIZAR')
-  const fd = await request.formData()
   const v = Object.fromEntries(['correo_destino', 'asunto', 'descripcion', 'monto_centimos', 'moneda'].map((k) => [k, texto(fd, k)]))
   const campos: Campos = {}
   const [archivo] = leerArchivos(fd, 'archivo', campos)
-  largo(campos, v, { asunto: 150, descripcion: 4000 })
+  largo(campos, v, { asunto: 150, descripcion: 4000, correo_destino: 254 })
   if (v.correo_destino && !CORREO.test(v.correo_destino)) campos.correo_destino = 'Ingresa un correo válido.'
   if (v.monto_centimos && !(/^\d+$/.test(v.monto_centimos) && Number.isSafeInteger(Number(v.monto_centimos)) && Number(v.monto_centimos) > 0))
     campos.monto_centimos = 'Ingresa un monto mayor que cero.'
@@ -425,7 +454,7 @@ export const handlers = [
     const { correo } = (await request.json()) as Partial<Esquemas['UsuarioDemo']>
     const u = bd.USUARIOS.find((x) => x.activo && x.correo === correo)
     if (!u) return responderError(new ErrorHttp(422, 'El usuario de prueba no existe.', { correo: 'Elige un usuario de prueba.' }))
-    escribirCookie('JSESSIONID', `sim-${u.id}`)
+    escribirCookie('SIM_SESION', `sim-${u.id}`)
     escribirCookie('XSRF-TOKEN', crypto.randomUUID())
     return HttpResponse.json(bd.publico(u))
   }),

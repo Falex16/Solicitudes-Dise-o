@@ -60,7 +60,7 @@ export function ConMotivo({ s, cerrar, listo, accion }: Props & { accion: keyof 
     >
       {({ errores, marcar }) => (
         <Campo titulo={t.campo} ayuda={t.ayuda} error={errores.motivo}>
-          {(a) => <textarea {...a} rows={3} value={motivo} onChange={(e) => (setMotivo(e.target.value), marcar('motivo'))} />}
+          {(a) => <textarea {...a} rows={3} maxLength={1000} value={motivo} onChange={(e) => (setMotivo(e.target.value), marcar('motivo'))} />}
         </Campo>
       )}
     </Dialogo>
@@ -199,7 +199,7 @@ export function Cotizacion({ s, cerrar, listo }: Props) {
         return (
           <>
             <Campo titulo="Correo del cliente" error={errores.correo_destino}>
-              {(a) => <input {...a} type="email" value={v.correo_destino} onChange={(e) => poner('correo_destino', e.target.value)} />}
+              {(a) => <input {...a} type="email" maxLength={254} value={v.correo_destino} onChange={(e) => poner('correo_destino', e.target.value)} />}
             </Campo>
             <div className="grid">
               <Campo titulo="Moneda" error={errores.moneda}>

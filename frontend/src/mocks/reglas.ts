@@ -8,7 +8,7 @@ type ConDuenos = { estado: Estado; fecha_requerida?: string; ejecutivo: Usuario;
 
 export class ErrorHttp extends Error {
   constructor(
-    readonly estado: 401 | 403 | 404 | 409 | 422,
+    readonly estado: 401 | 403 | 404 | 409 | 413 | 422,
     mensaje: string,
     readonly campos?: Record<string, string>,
   ) {

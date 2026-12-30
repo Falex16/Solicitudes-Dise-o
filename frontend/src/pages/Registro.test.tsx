@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -284,4 +284,42 @@ test('un doble clic en "Registrar solicitud" crea una sola', async () => {
   await u.dblClick(boton('Registrar solicitud'))
   expect(await screen.findByRole('heading', { name: 'SOL-0013 · Doble clic' })).toBeTruthy()
   expect(bd.solicitudes.filter((s) => s.proyecto === 'Doble clic')).toHaveLength(1)
+})
+
+test('CA1: corrige el nombre de un cliente nuevo ya guardado', async () => {
+  bd.clientes.push({ numero_documento: '20999999991', nombre: 'Hotel Mirdor SAC', origen: 'NUEVO' })
+  const u = abrir('/solicitudes/nueva')
+  await escribirCliente(u, '20999999991')
+  expect(await screen.findByText('Cliente ya registrado. Puedes corregir sus datos.')).toBeTruthy()
+  expect((await campo(NOMBRE)).readOnly).toBe(false)
+  await u.clear(await campo(NOMBRE))
+  await pulsar(u, 'Guardar borrador')
+  expect(await screen.findByText('Este dato es obligatorio.')).toBeTruthy()
+  await u.type(await campo(NOMBRE), 'Hotel Mirador SAC')
+  await pulsar(u, 'Guardar borrador')
+  expect(await screen.findByRole('heading', { name: 'Editar borrador' })).toBeTruthy()
+  expect(bd.clientes.at(-1)!.nombre).toBe('Hotel Mirador SAC')
+})
+
+test('no acepta más de 10 archivos ni más de 50 MB por envío', async () => {
+  abrir('/solicitudes/nueva')
+  const elegir = async (files: File[]) => fireEvent.change(await campo(ARCHIVOS), { target: { files } })
+  const enLista = () => within(screen.getByRole('list', { name: 'Archivos adjuntos' })).queryAllByRole('listitem')
+  await elegir(Array.from({ length: 11 }, (_, i) => plano(`P${i}.pdf`)))
+  expect(await screen.findByText(/Máximo 10 archivos por envío/)).toBeTruthy()
+  expect(enLista()).toHaveLength(0)
+  const pesado = (i: number) => Object.defineProperty(plano(`G${i}.pdf`), 'size', { value: 9 * 1024 * 1024 })
+  await elegir([0, 1, 2, 3, 4].map(pesado))
+  expect(enLista()).toHaveLength(5)
+  await elegir([pesado(5)])
+  expect(await screen.findByText(/superan 50 MB en total/)).toBeTruthy()
+  expect(enLista()).toHaveLength(5)
+})
+
+test('en una revisión el RUC o DNI está bloqueado; en las demás se puede cambiar', async () => {
+  abrir(`/solicitudes/${bd.solicitudes.find((s) => s.revision === 2)!.id}/editar`)
+  expect((await campo(RUC)).readOnly).toBe(true)
+  cleanup()
+  abrir(`/solicitudes/${por('Aulas pabellón C')!.id}/editar`)
+  expect((await campo(RUC)).readOnly).toBe(false)
 })

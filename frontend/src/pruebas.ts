@@ -16,7 +16,7 @@ export async function pedir(usuario: number, metodo: string, camino: string, cue
   const r = await fetch('http://localhost/api' + camino, {
     method: metodo,
     headers: {
-      Cookie: `JSESSIONID=sim-${usuario}; XSRF-TOKEN=t`,
+      Cookie: `SIM_SESION=sim-${usuario}; XSRF-TOKEN=t`,
       'X-XSRF-TOKEN': 't',
       ...(cuerpo && !esFormulario ? { 'Content-Type': 'application/json' } : {}),
     },

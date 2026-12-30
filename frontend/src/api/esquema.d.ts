@@ -22,7 +22,7 @@ export interface paths {
             requestBody?: never;
             responses: {
                 200: components["responses"]["Usuario"];
-                401: components["responses"]["Error"];
+                401: components["responses"]["SinSesion"];
             };
         };
         put?: never;
@@ -44,7 +44,8 @@ export interface paths {
             };
             responses: {
                 200: components["responses"]["Usuario"];
-                422: components["responses"]["Error"];
+                400: components["responses"]["MalFormada"];
+                422: components["responses"]["Invalido"];
             };
         };
         delete?: never;
@@ -79,6 +80,7 @@ export interface paths {
                         "application/json": components["schemas"]["Usuario"][];
                     };
                 };
+                401: components["responses"]["SinSesion"];
             };
         };
         put?: never;
@@ -115,6 +117,7 @@ export interface paths {
                         "application/json": components["schemas"]["Marca"][];
                     };
                 };
+                401: components["responses"]["SinSesion"];
             };
         };
         put?: never;
@@ -151,6 +154,7 @@ export interface paths {
                         "application/json": string[];
                     };
                 };
+                401: components["responses"]["SinSesion"];
             };
         };
         put?: never;
@@ -189,7 +193,9 @@ export interface paths {
                         "application/json": components["schemas"]["Cliente"];
                     };
                 };
-                404: components["responses"]["Error"];
+                401: components["responses"]["SinSesion"];
+                404: components["responses"]["NoExiste"];
+                422: components["responses"]["Invalido"];
             };
         };
         put?: never;
@@ -233,6 +239,8 @@ export interface paths {
                         "application/json": components["schemas"]["SolicitudResumen"][];
                     };
                 };
+                401: components["responses"]["SinSesion"];
+                422: components["responses"]["Invalido"];
             };
         };
         put?: never;
@@ -251,8 +259,11 @@ export interface paths {
             };
             responses: {
                 201: components["responses"]["Solicitud"];
-                403: components["responses"]["Error"];
-                422: components["responses"]["Error"];
+                400: components["responses"]["MalFormada"];
+                401: components["responses"]["SinSesion"];
+                403: components["responses"]["SinPermiso"];
+                413: components["responses"]["MuyGrande"];
+                422: components["responses"]["Invalido"];
             };
         };
         delete?: never;
@@ -283,7 +294,9 @@ export interface paths {
             requestBody?: never;
             responses: {
                 200: components["responses"]["Solicitud"];
-                404: components["responses"]["Error"];
+                400: components["responses"]["MalFormada"];
+                401: components["responses"]["SinSesion"];
+                404: components["responses"]["NoExiste"];
             };
         };
         /** Modificar (borrador, OPORTUNIDAD u OBSERVADO) */
@@ -303,9 +316,13 @@ export interface paths {
             };
             responses: {
                 200: components["responses"]["Solicitud"];
-                403: components["responses"]["Error"];
-                409: components["responses"]["Error"];
-                422: components["responses"]["Error"];
+                400: components["responses"]["MalFormada"];
+                401: components["responses"]["SinSesion"];
+                403: components["responses"]["SinPermiso"];
+                404: components["responses"]["NoExiste"];
+                409: components["responses"]["Conflicto"];
+                413: components["responses"]["MuyGrande"];
+                422: components["responses"]["Invalido"];
             };
         };
         post?: never;
@@ -328,9 +345,11 @@ export interface paths {
                     };
                     content?: never;
                 };
-                403: components["responses"]["Error"];
-                404: components["responses"]["Error"];
-                409: components["responses"]["Error"];
+                400: components["responses"]["MalFormada"];
+                401: components["responses"]["SinSesion"];
+                403: components["responses"]["SinPermiso"];
+                404: components["responses"]["NoExiste"];
+                409: components["responses"]["Conflicto"];
             };
         };
         options?: never;
@@ -349,7 +368,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Atender, observar, reenviar, eliminar selección, descartar o reasignar */
+        /**
+         * Atender, observar, reenviar, eliminar selección, descartar o reasignar
+         * @description ELIMINAR_SELECCION borra también los archivos de Ingeniería y la cotización guardada con su archivo.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -366,9 +388,12 @@ export interface paths {
             };
             responses: {
                 200: components["responses"]["Solicitud"];
-                403: components["responses"]["Error"];
-                409: components["responses"]["Error"];
-                422: components["responses"]["Error"];
+                400: components["responses"]["MalFormada"];
+                401: components["responses"]["SinSesion"];
+                403: components["responses"]["SinPermiso"];
+                404: components["responses"]["NoExiste"];
+                409: components["responses"]["Conflicto"];
+                422: components["responses"]["Invalido"];
             };
         };
         delete?: never;
@@ -402,15 +427,19 @@ export interface paths {
                     "multipart/form-data": {
                         asunto: string;
                         descripcion: string;
-                        archivos?: string[];
+                        archivos?: components["schemas"]["Archivos"];
                     };
                 };
             };
             responses: {
                 200: components["responses"]["Solicitud"];
-                403: components["responses"]["Error"];
-                409: components["responses"]["Error"];
-                422: components["responses"]["Error"];
+                400: components["responses"]["MalFormada"];
+                401: components["responses"]["SinSesion"];
+                403: components["responses"]["SinPermiso"];
+                404: components["responses"]["NoExiste"];
+                409: components["responses"]["Conflicto"];
+                413: components["responses"]["MuyGrande"];
+                422: components["responses"]["Invalido"];
             };
         };
         post?: never;
@@ -450,16 +479,23 @@ export interface paths {
                         /** Format: int64 */
                         monto_centimos?: number;
                         moneda?: components["schemas"]["Moneda"];
-                        /** Format: binary */
+                        /**
+                         * Format: binary
+                         * @description Reemplaza al anterior; mismas reglas que Archivos
+                         */
                         archivo?: string;
                     };
                 };
             };
             responses: {
                 200: components["responses"]["Solicitud"];
-                403: components["responses"]["Error"];
-                409: components["responses"]["Error"];
-                422: components["responses"]["Error"];
+                400: components["responses"]["MalFormada"];
+                401: components["responses"]["SinSesion"];
+                403: components["responses"]["SinPermiso"];
+                404: components["responses"]["NoExiste"];
+                409: components["responses"]["Conflicto"];
+                413: components["responses"]["MuyGrande"];
+                422: components["responses"]["Invalido"];
             };
         };
         post?: never;
@@ -493,9 +529,12 @@ export interface paths {
             requestBody?: never;
             responses: {
                 200: components["responses"]["Solicitud"];
-                403: components["responses"]["Error"];
-                409: components["responses"]["Error"];
-                422: components["responses"]["Error"];
+                400: components["responses"]["MalFormada"];
+                401: components["responses"]["SinSesion"];
+                403: components["responses"]["SinPermiso"];
+                404: components["responses"]["NoExiste"];
+                409: components["responses"]["Conflicto"];
+                422: components["responses"]["Invalido"];
             };
         };
         delete?: never;
@@ -537,9 +576,12 @@ export interface paths {
             };
             responses: {
                 200: components["responses"]["Solicitud"];
-                403: components["responses"]["Error"];
-                409: components["responses"]["Error"];
-                422: components["responses"]["Error"];
+                400: components["responses"]["MalFormada"];
+                401: components["responses"]["SinSesion"];
+                403: components["responses"]["SinPermiso"];
+                404: components["responses"]["NoExiste"];
+                409: components["responses"]["Conflicto"];
+                422: components["responses"]["Invalido"];
             };
         };
         delete?: never;
@@ -578,7 +620,9 @@ export interface paths {
                         "application/octet-stream": string;
                     };
                 };
-                404: components["responses"]["Error"];
+                400: components["responses"]["MalFormada"];
+                401: components["responses"]["SinSesion"];
+                404: components["responses"]["NoExiste"];
             };
         };
         put?: never;
@@ -602,8 +646,11 @@ export interface paths {
                     };
                     content?: never;
                 };
-                403: components["responses"]["Error"];
-                409: components["responses"]["Error"];
+                400: components["responses"]["MalFormada"];
+                401: components["responses"]["SinSesion"];
+                403: components["responses"]["SinPermiso"];
+                404: components["responses"]["NoExiste"];
+                409: components["responses"]["Conflicto"];
             };
         };
         options?: never;
@@ -653,7 +700,7 @@ export interface components {
             nombre: string;
             tipos_oportunidad: components["schemas"]["TipoOportunidad"][];
         };
-        /** @description En un cliente existente, documento y nombre no cambian; sector, correo y telefono se corrigen al guardar una solicitud. Pendiente para GESTOR: si esa corrección también actualiza el ERP. */
+        /** @description El documento identifica al cliente y no se corrige. Sector, correo y telefono se corrigen al guardar una solicitud, y también el nombre si el origen es NUEVO; en uno de origen ERP el nombre está bloqueado. Pendiente para GESTOR: si esa corrección también actualiza el ERP. */
         Cliente: {
             numero_documento: string;
             nombre: string;
@@ -668,8 +715,9 @@ export interface components {
         SolicitudNueva: {
             /** @default false */
             borrador: boolean;
+            /** @description DNI de 8 dígitos o RUC de 11. En una solicitud registrada puede cambiar a otro cliente, salvo en una revisión (RN-28) */
             cliente_numero_documento: string;
-            /** @description Obligatorio si el cliente es nuevo; se ignora si ya existe */
+            /** @description Obligatorio si el cliente no existe; lo corrige si su origen es NUEVO y se ignora si es ERP */
             cliente_nombre?: string;
             /** @description Uno de GET /sectores */
             cliente_sector?: string;
@@ -693,8 +741,10 @@ export interface components {
             /** @enum {string} */
             evaluacion?: "OPORTUNIDAD" | "DESCARTAR";
             motivo_descarte?: string;
-            archivos?: string[];
+            archivos?: components["schemas"]["Archivos"];
         };
+        /** @description Se agregan a los ya guardados. PDF, PNG, JPG, JPEG, WEBP, DOC, DOCX, XLS, XLSX, PPT o PPTX, en mayúsculas o minúsculas; hasta 10 MB cada uno (1 MB = 1 048 576 bytes), nombre de hasta 255 caracteres, 10 archivos y 50 MB de archivos por petición. */
+        Archivos: string[];
         Accion: {
             /** @enum {string} */
             accion: "ATENDER" | "OBSERVAR" | "REENVIAR" | "ELIMINAR_SELECCION" | "DESCARTAR" | "REASIGNAR";
@@ -765,6 +815,10 @@ export interface components {
             acciones_permitidas?: components["schemas"]["AccionPermitida"][];
         };
         Error: {
+            /**
+             * @description ERROR_ más el código HTTP
+             * @example ERROR_409
+             */
             codigo: string;
             mensaje: string;
             campos?: {
@@ -791,8 +845,62 @@ export interface components {
                 "application/json": components["schemas"]["Solicitud"];
             };
         };
-        /** @description Error */
-        Error: {
+        /** @description Petición mal formada: JSON ilegible, id que no es número o tipo de contenido equivocado (RN-57) */
+        MalFormada: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Sin sesión, o el usuario ya no está activo (RN-01) */
+        SinSesion: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Sin token CSRF (RN-02), Gerencia (RN-03) o no le corresponde por rol o dueño (RN-04, RN-05) */
+        SinPermiso: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description No existe, o es un borrador ajeno (RN-06, RN-07) */
+        NoExiste: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description El estado actual no lo permite (RN-30) */
+        Conflicto: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Los archivos superan 50 MB en total (RN-21) */
+        MuyGrande: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Datos inválidos; campos indica cada uno */
+        Invalido: {
             headers: {
                 [name: string]: unknown;
             };

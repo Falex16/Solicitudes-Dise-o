@@ -158,13 +158,19 @@ test('HU3 CA5: modifica la selección cambiando su archivo, y al eliminarla vuel
   await sinVentana()
   expect(s.documentos.filter((d) => d.origen === 'INGENIERIA').map((d) => d.nombre)).toEqual(['Seleccion_v2.pdf'])
 
+  s.cotizacion = { codigo: 'COT-0006', fecha_envio: null }
+  await cambiarA(u, ANA)
+  expect(await screen.findByText('Guardada, sin enviar')).toBeTruthy()
+  await cambiarA(u, DIEGO)
   const pregunta = vi.spyOn(window, 'confirm').mockReturnValue(false)
   await pulsar(u, 'Eliminar selección')
+  expect(pregunta.mock.lastCall![0]).toContain('la cotización guardada')
   expect(s.estado).toBe('ATENDIDO')
   pregunta.mockReturnValue(true)
   await pulsar(u, 'Eliminar selección')
   expect(await boton('Registrar selección técnica')).toBeTruthy()
-  expect(s).toMatchObject({ estado: 'TRABAJANDO', seleccion: null })
+  expect(s).toMatchObject({ estado: 'TRABAJANDO', seleccion: null, cotizacion: null })
+  expect(screen.getByText('Aún sin cotización.')).toBeTruthy()
 })
 
 test('HU6 CA3: reasigna a otro ingeniero y descarta con motivo', async () => {
