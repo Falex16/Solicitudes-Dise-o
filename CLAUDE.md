@@ -33,7 +33,7 @@ Para el backend, además, el expediente `docs/backend/` (01 a 07). Si un pedido 
 
 ## Contexto operativo
 - Comandos de `frontend/`: `npm run dev`, `npm run build`, `npm run lint`, `npm test`; `npm run tipos` al cambiar el contrato.
-- Comandos de `backend/` (cuando exista): `./mvnw spring-boot:run "-Dspring-boot.run.profiles=demo"` levanta y migra; `./mvnw test` prueba.
+- Comandos de `backend/`: `./mvnw spring-boot:run "-Dspring-boot.run.profiles=demo"` levanta y migra; `./mvnw test` prueba.
 - No leas ni edites `.env`; toda variable nueva va en `.env.example` con `cambia-esto`. No instales dependencias sin decir cuál y por qué.
 - Plan antes de código; contrato antes que pantalla. Un plan que toca datos o seguridad lo aprueba una persona.
 - Registra en PROMPTS.md los prompts que generen partes importantes y lo que se corrigió.

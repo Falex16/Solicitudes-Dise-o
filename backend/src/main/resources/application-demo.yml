@@ -1,0 +1,3 @@
+# Apagado por defecto (docs/backend/05-conexiones.md §5): solo se abre en este equipo.
+server:
+  address: 127.0.0.1

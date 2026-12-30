@@ -13,7 +13,7 @@ La guía supone FastAPI; el cambio está decidido en ADR-0001.
 | `service.py` | `@Service` con `@Transactional` | `…/{modulo}/*Service.java` |
 | `repository.py`, SQLAlchemy | `@Repository` con `JdbcClient` y SQL con parámetros; sin JPA | `…/{modulo}/*Repository.java` |
 | `models.py` | `record` del dominio | `…/{modulo}/*.java` |
-| Alembic, `alembic upgrade head` | Flyway: migra solo al arrancar. Para PostgreSQL necesita también el módulo `flyway-database-postgresql` | `backend/src/main/resources/db/migration/` |
+| Alembic, `alembic upgrade head` | Flyway: migra solo al arrancar. Para PostgreSQL necesita también el módulo `flyway-database-postgresql`. Con PostgreSQL 18 avisa "Flyway upgrade recommended" al arrancar: la versión que trae Spring Boot 3.5 está verificada hasta la 17, pero migra bien | `backend/src/main/resources/db/migration/` |
 | pytest, `python -m pytest` | JUnit 5 y MockMvc, `./mvnw test` | `backend/src/test/java/` |
 | `HTTPException` | excepción propia y `@RestControllerAdvice` | `…/config/ErroresHandler.java` |
 | `.env` con pydantic-settings | `spring.config.import` del `.env` | `application.yml` |
@@ -113,7 +113,7 @@ Está **apagado por defecto**. No hay variable para él en `.env.example`: se en
 
 Sin el perfil nadie puede entrar. Es lo esperado hasta la migración a GESTOR, que traerá la identidad.
 
-## 6. Comandos (cuando exista `backend/`)
+## 6. Comandos
 
 | Para | Comando, dentro de `backend/` |
 |---|---|
@@ -121,4 +121,4 @@ Sin el perfil nadie puede entrar. Es lo esperado hasta la migración a GESTOR, q
 | Probar | `./mvnw test` |
 | Frontend contra la API real | `$env:VITE_API='real'; npm run dev`, dentro de `frontend/` |
 
-Las pruebas usan `DB_TEST_URL`, migran esa base al empezar y cargan sus propios datos. Los archivos van a una carpeta temporal de JUnit (`@TempDir`), no a `UPLOADS_DIR`. Nunca tocan `solicitudes_diseno`.
+Las pruebas usan `DB_TEST_URL`, vacían y migran esa base al empezar y cargan sus propios datos. Si el nombre de la base no termina en `_test`, se niegan a correr. Los archivos van a una carpeta temporal de JUnit (`@TempDir`), no a `UPLOADS_DIR`. Nunca tocan `solicitudes_diseno`.

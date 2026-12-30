@@ -1,6 +1,6 @@
 # 06 · Seguridad en 6 capas
 
-`…` es `backend/src/main/java/pe/frioandino/solicitudes/`. Los archivos de `backend/` todavía no existen: aquí se fija dónde vivirá cada control.
+`…` es `backend/src/main/java/pe/frioandino/solicitudes/`. El backend se construye por fases: la fase 1 cubre la base de datos y el usuario lector; lo demás fija dónde vivirá cada control.
 
 ## 1. Capas
 
@@ -46,7 +46,7 @@
 | 3 | Transacción todo o nada | definido |
 | 3 | Totales, estados y fechas los calcula el servidor | definido |
 | 4 | Ninguna consulta une texto | definido |
-| 4 | Usuario lector solo `SELECT` | definido; diseño probado en una base temporal |
+| 4 | Usuario lector solo `SELECT` | **cumplido** (`LectorTest`) |
 | 4 | Solo datos ficticios | **cumplido** en el simulador; definido para la base |
 | 5 | `.env` ignorado y nunca subido | **cumplido** (historial revisado el 30-dic-2026) |
 | 5 | `.env.example` completo y sin valores | **cumplido** |

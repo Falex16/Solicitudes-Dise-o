@@ -38,3 +38,9 @@
 | Escribe el expediente (T1 a T6 y T8, adaptados a Spring Boot) | 7 piezas, contrato 1.0.0, SPEC v1.5, `CLAUDE.md` y `.env.example` | Corregido por Claude tras probar el modelo en PostgreSQL 18: `lpad` recorta los números de 5 cifras. Los diagramas y los códigos se compararon con el contrato por programa |
 | T7, prueba del tropiezo con un agente sin contexto, dos rondas | 16 preguntas y luego 6; las graves pasaron de 1 a 0 | Decisión humana: una registrada puede cambiar de cliente, salvo en una revisión; si dos corrigen al mismo cliente, gana el último |
 | Actualiza el simulador, las pantallas y las pruebas con lo que cambió | Cotización borrada con la selección, historial con cliente e ingeniero, límites, nombre de cliente nuevo | Corregido por Claude tras probar en Chrome: la cookie `JSESSIONID` de otra aplicación de `localhost` impedía entrar a la demostración |
+
+## Backend (desde el 30-dic-2026)
+| Prompt (resumido) | Resultado | Decisión humana / corrección |
+|---|---|---|
+| Guíame para preparar PostgreSQL, un comando a la vez | Dos bases y dos roles; el lector no puede escribir | Las claves las escribió el autor; Claude no las vio |
+| Muéstrame el plan del backend por fases y haz la fase 1 | Proyecto Spring Boot 3.5.16, migraciones V1 a V3 y 64 pruebas | Decisión humana: plan de 6 fases con una pausa en cada una. Corregido por Claude: una pérdida sin motivo pasaba el `CHECK`, y el lector podía deducir datos de un borrador por el mensaje de error |

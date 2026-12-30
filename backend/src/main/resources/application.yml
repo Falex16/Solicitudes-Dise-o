@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: solicitudes
+  config:
+    # Relativo a backend/, desde donde se ejecutan los comandos.
+    import: "optional:file:../.env[.properties]"
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+
+server:
+  port: 8080

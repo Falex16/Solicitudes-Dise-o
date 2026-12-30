@@ -1,7 +1,7 @@
 # 03 · Modelo de datos (PostgreSQL)
 
 Mismos nombres que el contrato, `snake_case`, montos en céntimos (`bigint`), fechas `date`, momentos `timestamptz` y enumeraciones en MAYÚSCULAS como texto con `CHECK`.
-El 30-dic-2026 se probaron en una base temporal de PostgreSQL 18 las tablas, las restricciones, el código generado, el borrado en cascada, los permisos del lector y seis de las vistas de §5. Los índices, los comentarios y el resto se comprueban con la primera migración.
+Las migraciones están en `backend/src/main/resources/db/migration/` y las comprueban `EsquemaTest` y `LectorTest`.
 
 ## 1. Diagrama
 
@@ -192,6 +192,7 @@ Todos sus campos son obligatorios. Las tablas apuntan al nombre o código, no al
 
 - Con `search_path = consulta`, el SQL generado escribe `SELECT ... FROM solicitud` sin prefijo.
 - Además tiene `default_transaction_read_only = on` y `statement_timeout = 5s`. La barrera real son los permisos: esos valores los puede cambiar la propia sesión.
+- Las cuatro vistas que excluyen borradores llevan `security_barrier`: sin él, una condición como `nombre::int = 1` se evaluaría también sobre un borrador y el error mostraría su contenido.
 - Cada vista y sus columnas llevan `COMMENT` en español, para que el motor entienda los datos.
 - El rol se crea una vez a mano (`05-conexiones.md` §3), porque su clave no debe estar en una migración.
 - `cliente` incluye a los creados desde un borrador, igual que `GET /clientes/{numero_documento}`.
