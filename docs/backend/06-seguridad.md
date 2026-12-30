@@ -1,6 +1,6 @@
 # 06 · Seguridad en 6 capas
 
-`…` es `backend/src/main/java/pe/frioandino/solicitudes/`. El backend se construye por fases: la fase 1 cubre la base de datos y el usuario lector; lo demás fija dónde vivirá cada control.
+`…` es `backend/src/main/java/pe/frioandino/solicitudes/`. El backend se construye por fases: las fases 1 y 2 cubren la base de datos, el usuario lector, la sesión, CSRF, CORS y el formato de los errores; lo demás fija dónde vivirá cada control.
 
 ## 1. Capas
 
@@ -38,7 +38,7 @@
 |---|---|---|
 | 1 | Cada endpoint valida tipos, longitudes, formatos y rangos | definido |
 | 1 | Fechas `YYYY-MM-DD` y enumeraciones cerradas | definido |
-| 1 | 422 sin detalles internos | definido |
+| 1 | 422 sin detalles internos | **cumplido** (`SeguridadTest`) |
 | 2 | Matriz rol → acción escrita | **cumplido** (`01-reglas-y-permisos.md` §4) |
 | 2 | Sin inicio de sesión: escrito y justificado | **cumplido** (ADR-0002) |
 | 2 | 401 y 403; ningún dato ajeno por cambiar un id | definido |

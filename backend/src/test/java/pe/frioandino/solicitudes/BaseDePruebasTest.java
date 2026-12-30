@@ -8,7 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Conectado a la base de la demostración, sin migrar: el seguro impide borrarla. */
-@SpringBootTest(properties = "spring.flyway.enabled=false")
+@SpringBootTest(properties = {"spring.flyway.enabled=false", "UPLOADS_DIR=target/uploads-pruebas"})
 class BaseDePruebasTest {
 
     @Test

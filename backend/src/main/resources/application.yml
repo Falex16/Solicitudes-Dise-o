@@ -8,6 +8,18 @@ spring:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    default-property-inclusion: non_null
 
 server:
   port: 8080
+  servlet:
+    session:
+      timeout: 8h
+      tracking-modes: cookie
+      cookie:
+        # El nombre por defecto, JSESSIONID, choca con otras aplicaciones Java en localhost.
+        name: SOLICITUDES_SESION
+        http-only: true
+        same-site: lax

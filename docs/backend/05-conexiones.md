@@ -13,8 +13,8 @@ La guía supone FastAPI; el cambio está decidido en ADR-0001.
 | `service.py` | `@Service` con `@Transactional` | `…/{modulo}/*Service.java` |
 | `repository.py`, SQLAlchemy | `@Repository` con `JdbcClient` y SQL con parámetros; sin JPA | `…/{modulo}/*Repository.java` |
 | `models.py` | `record` del dominio | `…/{modulo}/*.java` |
-| Alembic, `alembic upgrade head` | Flyway: migra solo al arrancar. Para PostgreSQL necesita también el módulo `flyway-database-postgresql`. Con PostgreSQL 18 avisa "Flyway upgrade recommended" al arrancar: la versión que trae Spring Boot 3.5 está verificada hasta la 17, pero migra bien | `backend/src/main/resources/db/migration/` |
-| pytest, `python -m pytest` | JUnit 5 y MockMvc, `./mvnw test` | `backend/src/test/java/` |
+| Alembic, `alembic upgrade head` | Flyway: migra solo al arrancar. Para PostgreSQL necesita también el módulo `flyway-database-postgresql`. Avisa con PostgreSQL 18: límite conocido (`docs/ARQUITECTURA.md` §7) | `backend/src/main/resources/db/migration/` |
+| pytest, `python -m pytest` | JUnit 5 con peticiones HTTP reales (`Navegador`), `./mvnw test` | `backend/src/test/java/` |
 | `HTTPException` | excepción propia y `@RestControllerAdvice` | `…/config/ErroresHandler.java` |
 | `.env` con pydantic-settings | `spring.config.import` del `.env` | `application.yml` |
 | uvicorn | Tomcat incluido, puerto 8080 | `application.yml` |
@@ -44,7 +44,8 @@ La guía supone FastAPI; el cambio está decidido en ADR-0001.
 - Las cookies de `localhost` se comparten entre puertos. Con el nombre por defecto, `JSESSIONID`, chocaría con cualquier otra aplicación Java abierta en este equipo. Por lo mismo, la del simulador se llama `SIM_SESION`.
 - Cookie `SOLICITUDES_SESION` (`server.servlet.session.cookie.name`) con `HttpOnly` y `SameSite=Lax`, en memoria: reiniciar el servidor la cierra. Dura 8 horas sin uso, para no perder un formulario largo.
 - La sesión guarda solo el id del usuario. En cada petición se lee de la base si sigue activo (RN-01).
-- La cookie `XSRF-TOKEN` debe poder leerla JavaScript y salir en la respuesta de `POST /sesion`. En Spring Security 6 el token es diferido y viene enmascarado: hace falta `CookieCsrfTokenRepository.withHttpOnlyFalse()` y el manejador para SPA de su documentación (`SpaCsrfTokenRequestHandler`).
+- La cookie `XSRF-TOKEN` debe poder leerla JavaScript y salir en la respuesta de `POST /sesion`. En Spring Security 6 el token es diferido y viene enmascarado: hace falta `CookieCsrfTokenRepository.withHttpOnlyFalse()` y `CsrfTokenRequestAttributeHandler` con `setCsrfRequestAttributeName(null)`. El token nunca va en el cuerpo de una respuesta, así que no necesita la máscara.
+- La gestión de sesiones de Spring Security está apagada (`sessionManagement` y `requestCache`): la sesión la abre `POST /sesion`. Encendida, renovaba la sesión y el token en cada petición, y dos a la vez se expulsaban entre sí.
 - El filtro CSRF actúa antes de revisar la sesión. Para respetar el orden de `01-reglas-y-permisos.md` §1, si no hay sesión se responde 401 aunque también falte el token.
 - `POST /sesion` abre siempre una sesión nueva y cierra la anterior ("Ver como").
 
@@ -121,4 +122,4 @@ Sin el perfil nadie puede entrar. Es lo esperado hasta la migración a GESTOR, q
 | Probar | `./mvnw test` |
 | Frontend contra la API real | `$env:VITE_API='real'; npm run dev`, dentro de `frontend/` |
 
-Las pruebas usan `DB_TEST_URL`, vacían y migran esa base al empezar y cargan sus propios datos. Si el nombre de la base no termina en `_test`, se niegan a correr. Los archivos van a una carpeta temporal de JUnit (`@TempDir`), no a `UPLOADS_DIR`. Nunca tocan `solicitudes_diseno`.
+Las pruebas usan `DB_TEST_URL`, vacían y migran esa base al empezar y cargan sus propios datos. Si el nombre de la base no termina en `_test`, se niegan a correr. Los archivos van a `backend/target/uploads-pruebas`, no a `UPLOADS_DIR`. Nunca tocan `solicitudes_diseno`.

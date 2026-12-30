@@ -44,3 +44,4 @@
 |---|---|---|
 | Guíame para preparar PostgreSQL, un comando a la vez | Dos bases y dos roles; el lector no puede escribir | Las claves las escribió el autor; Claude no las vio |
 | Muéstrame el plan del backend por fases y haz la fase 1 | Proyecto Spring Boot 3.5.16, migraciones V1 a V3 y 64 pruebas | Decisión humana: plan de 6 fases con una pausa en cada una. Corregido por Claude: una pérdida sin motivo pasaba el `CHECK`, y el lector podía deducir datos de un borrador por el mensaje de error |
+| Revisa el commit, publícalo y haz la fase 2 | Sesión de demostración, CSRF, CORS, errores con un solo formato, datos ficticios y consultas; 129 pruebas | Corregido por Claude tras probar la API en marcha: Spring renovaba la sesión en cada petición y la siguiente daba 401. Las pruebas no lo veían; se agregó una que sí |

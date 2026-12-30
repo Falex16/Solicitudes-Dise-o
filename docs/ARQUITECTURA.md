@@ -45,6 +45,7 @@ Sesión con cookie y CSRF; 401 sin sesión y 403 sin permiso; permisos por rol y
 ## 7. Riesgos y pendientes
 - Los prompts del curso asumen FastAPI: la correspondencia está en `docs/backend/05-conexiones.md` §1.
 - Simulados: ERP de clientes, envío de correo e identidad del usuario.
+- **Límite conocido:** Flyway 11.7, el que trae Spring Boot 3.5, está verificado hasta PostgreSQL 17 y aquí se usa el 18. Migra bien, pero avisa "Flyway upgrade recommended" en cada arranque. Se resuelve al subir de versión de Spring Boot; no se cambia Flyway por separado.
 - La demostración no debe publicarse en internet: cualquiera podría elegir cualquier rol.
 - Falta definir con GESTOR cómo comparte su sesión y cómo se asigna el rol a cada usuario del ERP.
 - Falta definir con GESTOR si corregir los datos de un cliente también actualiza el ERP. Hoy solo cambia en este sistema.
