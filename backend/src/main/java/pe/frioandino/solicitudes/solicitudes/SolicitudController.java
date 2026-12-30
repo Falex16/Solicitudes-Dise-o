@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -22,9 +23,11 @@ import pe.frioandino.solicitudes.usuarios.Usuario;
 class SolicitudController {
 
     private final SolicitudService solicitudes;
+    private final AtencionService atencion;
 
-    SolicitudController(SolicitudService solicitudes) {
+    SolicitudController(SolicitudService solicitudes, AtencionService atencion) {
         this.solicitudes = solicitudes;
+        this.atencion = atencion;
     }
 
     @GetMapping
@@ -56,5 +59,16 @@ class SolicitudController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void eliminarBorrador(@PathVariable long id, @AuthenticationPrincipal Usuario u) {
         solicitudes.eliminarBorrador(id, u);
+    }
+
+    @PostMapping("/{id}/acciones")
+    Detalle ejecutar(@PathVariable long id, @RequestBody AtencionService.Pedido pedido, @AuthenticationPrincipal Usuario u) {
+        return atencion.ejecutar(id, pedido, u);
+    }
+
+    @PutMapping(path = "/{id}/seleccion", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    Detalle guardarSeleccion(@PathVariable long id, @RequestParam MultiValueMap<String, String> valores,
+            @RequestParam MultiValueMap<String, MultipartFile> archivos, @AuthenticationPrincipal Usuario u) {
+        return atencion.guardarSeleccion(id, new Formulario(valores, archivos), u);
     }
 }

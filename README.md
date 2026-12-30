@@ -9,7 +9,7 @@ Proyecto integrador del Diploma de Ingeniería de Software con IA. **Todos los d
 | Especificación, prototipo, arquitectura, ADR, contrato v1 | listo |
 | Frontend (React), con backend simulado | listo |
 | Expediente del backend (`docs/backend/`) | listo |
-| Backend (Spring Boot + PostgreSQL) | en curso: fase 3 de 6 (base de datos, sesión, consultas, lista, registro y archivos) |
+| Backend (Spring Boot + PostgreSQL) | en curso: fase 4 de 6 (base de datos, sesión, consultas, lista, registro, archivos y atención) |
 | Consultas en lenguaje natural | pendiente |
 | Agentes | pendiente |
 

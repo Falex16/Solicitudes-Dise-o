@@ -43,4 +43,10 @@ class DocumentoRepository {
     void eliminar(long id) {
         db.sql("DELETE FROM documento WHERE id = ?").param(id).update();
     }
+
+    /** Los de Ingeniería y de la cotización. Devuelve sus rutas para borrarlos del disco. */
+    List<String> eliminarSalvoComercial(long solicitudId) {
+        return db.sql("DELETE FROM documento WHERE solicitud_id = ? AND origen <> 'COMERCIAL' RETURNING ruta").param(solicitudId)
+                .query(String.class).list();
+    }
 }

@@ -11,6 +11,9 @@ spring:
   jackson:
     property-naming-strategy: SNAKE_CASE
     default-property-inclusion: non_null
+    deserialization:
+      # 1.5 no es un id: 400 en lugar de 1.
+      accept-float-as-int: false
   servlet:
     multipart:
       # El service aplica los límites de RN-20 y RN-21; aquí queda margen para los textos.

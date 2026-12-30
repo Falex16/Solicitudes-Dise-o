@@ -92,6 +92,27 @@ class SolicitudRepository {
         db.sql("DELETE FROM solicitud WHERE id = ?").param(id).update();
     }
 
+    void cambiarEstado(long id, Estado estado, String motivoObservacion) {
+        db.sql("UPDATE solicitud SET estado = ?, motivo_observacion = ? WHERE id = ?").params(estado.name(), motivoObservacion, id).update();
+    }
+
+    void reasignar(long id, long ingenieroId) {
+        db.sql("UPDATE solicitud SET ingeniero_id = ? WHERE id = ?").params(ingenieroId, id).update();
+    }
+
+    void guardarSeleccion(long id, String asunto, String descripcion) {
+        db.sql("""
+                INSERT INTO seleccion (solicitud_id, asunto, descripcion) VALUES (?, ?, ?)
+                ON CONFLICT (solicitud_id) DO UPDATE SET asunto = excluded.asunto, descripcion = excluded.descripcion""")
+                .params(id, asunto, descripcion).update();
+    }
+
+    /** Devuelve si había una cotización guardada. */
+    boolean eliminarSeleccionYCotizacion(long id) {
+        db.sql("DELETE FROM seleccion WHERE solicitud_id = ?").param(id).update();
+        return db.sql("DELETE FROM cotizacion WHERE solicitud_id = ?").param(id).update() > 0;
+    }
+
     Optional<Detalle.Seleccion> seleccion(long id) {
         return db.sql("SELECT asunto, descripcion FROM seleccion WHERE solicitud_id = ?").param(id).query(Detalle.Seleccion.class).optional();
     }

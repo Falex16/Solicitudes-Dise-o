@@ -1,6 +1,6 @@
 # 06 · Seguridad en 6 capas
 
-`…` es `backend/src/main/java/pe/frioandino/solicitudes/`. El backend se construye por fases: las fases 1 a 3 cubren la base de datos, el usuario lector, la sesión, CSRF, CORS, el formato de los errores, la lista, el registro y los archivos; lo demás fija dónde vivirá cada control.
+`…` es `backend/src/main/java/pe/frioandino/solicitudes/`. El backend se construye por fases: las fases 1 a 4 cubren la base de datos, el usuario lector, la sesión, CSRF, CORS, el formato de los errores, la lista, el registro, los archivos y la atención; lo demás fija dónde vivirá cada control.
 
 ## 1. Capas
 
@@ -13,7 +13,7 @@
 | 2 | Permisos | Cambiar un id en la URL para tocar lo de otro o leer un borrador ajeno | Rol y dueño en el service, con una sola tabla que también calcula `acciones_permitidas` (RN-05, RN-06, RN-54) | `…/solicitudes/Reglas.java` | la matriz de 17 operaciones × 10 estados × 5 usuarios de `transiciones.test.ts`, repetida en JUnit |
 | 2 | Permisos | Otra página escribe usando la sesión abierta | Token CSRF, `SameSite=Lax`, CORS con un solo origen | `…/config/SeguridadConfig.java` | escritura sin token: 403 |
 | 3 | Negocio | Enviar dos veces la misma cotización | Transacción con `SELECT … FOR UPDATE` sobre la solicitud (RN-39, RN-55) | `…/solicitudes/SolicitudService.java` | dos envíos a la vez: un 200 y un 409 |
-| 3 | Negocio | Cambiar el estado sin dejar rastro, o a medias | Estado e historial en la misma transacción (RN-50) | `…/solicitudes/SolicitudService.java` | la prueba de la matriz cuenta filas del historial |
+| 3 | Negocio | Cambiar el estado sin dejar rastro, o a medias | Estado e historial en la misma transacción (RN-50) | `…/solicitudes/SolicitudService.java`, `AtencionService.java` | la prueba de la matriz cuenta filas del historial |
 | 3 | Negocio | Que el cliente mande el código, el estado o la fecha de envío | Los calcula el servidor; el `record` de entrada no los tiene (RN-56) | `…/solicitudes/` | enviarlos no cambia nada |
 | 4 | Datos | Inyección SQL en la búsqueda `q` | `JdbcClient` con parámetros; nunca se une texto. `%` y `_` se escapan para `LIKE` | `…/{modulo}/*Repository.java` | buscar `' OR 1=1 --` y `%` no devuelve todo |
 | 4 | Datos | Que el motor del Módulo 3 borre datos o lea borradores | Usuario lector con `SELECT` solo sobre vistas (`03-modelo-datos.md` §5) | `V3__lector.sql` | conectado como lector, `UPDATE` y `public.solicitud` fallan |
@@ -36,14 +36,14 @@
 
 | Capa | Control | Estado |
 |---|---|---|
-| 1 | Cada endpoint valida tipos, longitudes, formatos y rangos | **cumplido** en lista, registro y archivos (`RegistroTest`, `DocumentoTest`); definido en atención y cotización |
+| 1 | Cada endpoint valida tipos, longitudes, formatos y rangos | **cumplido** en lista, registro, archivos y atención (`RegistroTest`, `DocumentoTest`, `AtencionTest`); definido en cotización |
 | 1 | Fechas `YYYY-MM-DD` y enumeraciones cerradas | **cumplido** (`RegistroTest`) |
 | 1 | 422 sin detalles internos | **cumplido** (`SeguridadTest`) |
 | 2 | Matriz rol → acción escrita | **cumplido** (`01-reglas-y-permisos.md` §4) |
 | 2 | Sin inicio de sesión: escrito y justificado | **cumplido** (ADR-0002) |
 | 2 | 401 y 403; ningún dato ajeno por cambiar un id | **cumplido** en lo programado; la matriz completa, en la fase 5 |
 | 3 | Reglas en el service | **cumplido** en lo programado |
-| 3 | Transacción todo o nada | **cumplido** en registro y archivos (`DocumentoTest`) |
+| 3 | Transacción todo o nada | **cumplido** en registro, archivos y atención (`DocumentoTest`, `AtencionTest`) |
 | 3 | Totales, estados y fechas los calcula el servidor | **cumplido** en el registro (`RegistroTest`) |
 | 4 | Ninguna consulta une texto | **cumplido** (`ListaTest`) |
 | 4 | Usuario lector solo `SELECT` | **cumplido** (`LectorTest`) |
