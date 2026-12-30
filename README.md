@@ -6,8 +6,9 @@ Proyecto integrador del Diploma de Ingeniería de Software con IA. **Todos los d
 ## Estado
 | Entrega | Estado |
 |---|---|
-| Especificación, prototipo, arquitectura, ADR, contrato v0 | listo |
+| Especificación, prototipo, arquitectura, ADR, contrato v1 | listo |
 | Frontend (React), con backend simulado | listo |
+| Expediente del backend (`docs/backend/`) | listo |
 | Backend (Spring Boot + PostgreSQL) | pendiente |
 | Consultas en lenguaje natural | pendiente |
 | Agentes | pendiente |
@@ -37,4 +38,4 @@ Comprobar el código: `npm run build`, `npm run lint` y `npm test`. Al cambiar e
 Abre `docs/prototipo/index.html` con doble clic.
 
 ## Documentos
-`docs/SPEC.md` · `docs/ARQUITECTURA.md` · `docs/adr/` · `docs/contrato/openapi.yaml` · `PROMPTS.md`
+`docs/SPEC.md` · `docs/ARQUITECTURA.md` · `docs/adr/` · `docs/contrato/openapi.yaml` · `docs/backend/` · `PROMPTS.md`

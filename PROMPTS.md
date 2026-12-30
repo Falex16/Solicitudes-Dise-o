@@ -1,7 +1,10 @@
 # Bitácora de prompts
 
 ## Herramientas
-- Claude Code. Context7 (MCP) y Ponytail.
+- Claude Code.
+- Ponytail 5.3.3 (plugin): revisado con Cisco Skill Scanner 2.3.2 el 24-nov-2026, sin hallazgos.
+- Context7 (MCP, documentación de librerías): instalado sin revisión con el escáner.
+- Caveman: no se instaló, por un hallazgo alto del escáner.
 
 ## Definición (23-dic-2026)
 | Prompt (resumido) | Resultado | Decisión humana |
@@ -27,3 +30,11 @@
 | Fase 4: detalle y acciones por estado y rol (HU3 a HU6) | Detalle completo y formularios de observar, selección, cotización, resultado, reasignar y descartar; prueba del flujo completo | Agregado por Claude: confirmación antes de enviar la cotización, porque solo se envía una vez. Los formularios comparten validación, adjuntos y aviso de salida con el registro |
 | Fase 5: calidad (permisos y transiciones, accesibilidad, móvil, criterios, prototipo y README) | Matriz de 17 operaciones × 10 estados × 5 usuarios, axe en todas las pantallas, HU1 a HU6 recorridas en Chrome | Corregido por Claude: el foco se perdía al cambiar de pantalla y tras cada acción, contraste de las columnas vacías, título de la pestaña, pantallas de error sin salida, y textos y detalles distintos del prototipo |
 | Cierre del frontend: contraste de los campos y avisos de `npm audit` | Borde de los campos a 3:1; Vite 8, Vitest 5, plugin de React 6 y jsdom 29; 0 avisos | Decisión humana: cambiar el borde del prototipo aprobado. Corregido por Claude: con Vitest 5 las pruebas cargaban React Router dos veces |
+
+## Expediente del backend (30-dic-2026)
+| Prompt (resumido) | Resultado | Decisión humana / corrección |
+|---|---|---|
+| Prepara el expediente en `docs/backend/` sin programar; muéstrame el plan y los huecos | Plan y 10 decisiones pendientes | Aprobadas las 10, con un cambio: el nombre se corrige en clientes de origen `NUEVO` |
+| Escribe el expediente (T1 a T6 y T8, adaptados a Spring Boot) | 7 piezas, contrato 1.0.0, SPEC v1.5, `CLAUDE.md` y `.env.example` | Corregido por Claude tras probar el modelo en PostgreSQL 18: `lpad` recorta los números de 5 cifras. Los diagramas y los códigos se compararon con el contrato por programa |
+| T7, prueba del tropiezo con un agente sin contexto, dos rondas | 16 preguntas y luego 6; las graves pasaron de 1 a 0 | Decisión humana: una registrada puede cambiar de cliente, salvo en una revisión; si dos corrigen al mismo cliente, gana el último |
+| Actualiza el simulador, las pantallas y las pruebas con lo que cambió | Cotización borrada con la selección, historial con cliente e ingeniero, límites, nombre de cliente nuevo | Corregido por Claude tras probar en Chrome: la cookie `JSESSIONID` de otra aplicación de `localhost` impedía entrar a la demostración |

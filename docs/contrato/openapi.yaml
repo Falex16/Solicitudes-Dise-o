@@ -1,13 +1,15 @@
 openapi: 3.0.3
 info:
   title: Control de Solicitudes de Diseño
-  version: 0.5.0
+  version: 1.0.0
   description: >
     Montos en céntimos, fechas YYYY-MM-DD, enumeraciones en MAYÚSCULAS. Sesión por cookie,
     abierta en modo demostración con POST /sesion y, tras la migración, por GESTOR (ADR-0002);
     las escrituras exigen la cabecera X-XSRF-TOKEN con el valor de la cookie XSRF-TOKEN (legible por
-    JavaScript, la entrega el servidor al abrir la sesión); POST /sesion está exento. GERENCIA recibe 403 en toda escritura.
-    Una transición no permitida responde 409.
+    JavaScript, la entrega el servidor al abrir la sesión); POST /sesion está exento. GERENCIA recibe 403 en toda escritura, salvo POST /sesion.
+    Una transición no permitida responde 409. Orden de evaluación: 401, 403 por CSRF o por Gerencia, 400 o 413,
+    404, 403 por rol o dueño, 409 y 422. Un fallo inesperado responde 500 con el mismo esquema Error, sin detalles internos.
+    En las respuestas, un campo sin valor se omite. Las reglas RN-XX están en docs/backend/01-reglas-y-permisos.md.
 servers:
   - url: /api
 security:
@@ -22,30 +24,34 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/UsuarioDemo' } } } }
       responses:
         '200': { $ref: '#/components/responses/Usuario' }
-        '422': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/MalFormada' }
+        '422': { $ref: '#/components/responses/Invalido' }
     get:
       summary: Usuario actual
       responses:
         '200': { $ref: '#/components/responses/Usuario' }
-        '401': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/SinSesion' }
 
   /ingenieros:
     get:
       summary: Ingenieros activos
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Usuario' } } } } }
+        '401': { $ref: '#/components/responses/SinSesion' }
 
   /marcas:
     get:
       summary: Catálogo de marcas y los tipos de oportunidad a los que corresponden
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Marca' } } } } }
+        '401': { $ref: '#/components/responses/SinSesion' }
 
   /sectores:
     get:
       summary: Catálogo de sectores del cliente
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { type: string } } } } }
+        '401': { $ref: '#/components/responses/SinSesion' }
 
   /clientes/{numero_documento}:
     get:
@@ -54,7 +60,9 @@ paths:
         - { name: numero_documento, in: path, required: true, schema: { type: string, pattern: '^([0-9]{8}|[0-9]{11})$' } }
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Cliente' } } } }
-        '404': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '422': { $ref: '#/components/responses/Invalido' }
 
   /solicitudes:
     get:
@@ -74,13 +82,18 @@ paths:
           schema: { type: string, enum: [MIAS, TODAS] }
       responses:
         '200': { description: OK, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SolicitudResumen' } } } } }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '422': { $ref: '#/components/responses/Invalido' }
     post:
       summary: Registrar solicitud o guardar borrador
       requestBody: { required: true, content: { multipart/form-data: { schema: { $ref: '#/components/schemas/SolicitudNueva' } } } }
       responses:
         '201': { $ref: '#/components/responses/Solicitud' }
-        '403': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/MalFormada' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '413': { $ref: '#/components/responses/MuyGrande' }
+        '422': { $ref: '#/components/responses/Invalido' }
 
   /solicitudes/{id}:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
@@ -88,34 +101,46 @@ paths:
       summary: Detalle con historial y revisiones
       responses:
         '200': { $ref: '#/components/responses/Solicitud' }
-        '404': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/MalFormada' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/NoExiste' }
     put:
       summary: Modificar (borrador, OPORTUNIDAD u OBSERVADO)
       requestBody: { required: true, content: { multipart/form-data: { schema: { $ref: '#/components/schemas/SolicitudNueva' } } } }
       responses:
         '200': { $ref: '#/components/responses/Solicitud' }
-        '403': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/MalFormada' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '413': { $ref: '#/components/responses/MuyGrande' }
+        '422': { $ref: '#/components/responses/Invalido' }
 
     delete:
       summary: Eliminar un borrador (solo su dueño)
       responses:
         '204': { description: Eliminado }
-        '403': { $ref: '#/components/responses/Error' }
-        '404': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/MalFormada' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '409': { $ref: '#/components/responses/Conflicto' }
 
   /solicitudes/{id}/acciones:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
     post:
       summary: Atender, observar, reenviar, eliminar selección, descartar o reasignar
+      description: ELIMINAR_SELECCION borra también los archivos de Ingeniería y la cotización guardada con su archivo.
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Accion' } } } }
       responses:
         '200': { $ref: '#/components/responses/Solicitud' }
-        '403': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/MalFormada' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Invalido' }
 
   /solicitudes/{id}/seleccion:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
@@ -131,12 +156,16 @@ paths:
               properties:
                 asunto: { type: string, maxLength: 150 }
                 descripcion: { type: string, maxLength: 4000 }
-                archivos: { type: array, items: { type: string, format: binary } }
+                archivos: { $ref: '#/components/schemas/Archivos' }
       responses:
         '200': { $ref: '#/components/responses/Solicitud' }
-        '403': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/MalFormada' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '413': { $ref: '#/components/responses/MuyGrande' }
+        '422': { $ref: '#/components/responses/Invalido' }
 
   /solicitudes/{id}/cotizacion:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
@@ -149,17 +178,21 @@ paths:
             schema:
               type: object
               properties:
-                correo_destino: { type: string, format: email }
+                correo_destino: { type: string, format: email, maxLength: 254, pattern: '^[^\s@]+@[^\s@]+\.[^\s@]+$' }
                 asunto: { type: string, maxLength: 150 }
                 descripcion: { type: string, maxLength: 4000 }
-                monto_centimos: { type: integer, format: int64, minimum: 1 }
+                monto_centimos: { type: integer, format: int64, minimum: 1, maximum: 9007199254740991 }
                 moneda: { $ref: '#/components/schemas/Moneda' }
-                archivo: { type: string, format: binary }
+                archivo: { type: string, format: binary, description: Reemplaza al anterior; mismas reglas que Archivos }
       responses:
         '200': { $ref: '#/components/responses/Solicitud' }
-        '403': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/MalFormada' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '413': { $ref: '#/components/responses/MuyGrande' }
+        '422': { $ref: '#/components/responses/Invalido' }
 
   /solicitudes/{id}/cotizacion/envio:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
@@ -167,9 +200,12 @@ paths:
       summary: Enviar la cotización guardada (correo simulado)
       responses:
         '200': { $ref: '#/components/responses/Solicitud' }
-        '403': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/MalFormada' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Invalido' }
 
   /solicitudes/{id}/resultado:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
@@ -188,9 +224,12 @@ paths:
                 comentario: { type: string, maxLength: 1000 }
       responses:
         '200': { $ref: '#/components/responses/Solicitud' }
-        '403': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
-        '422': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/MalFormada' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '422': { $ref: '#/components/responses/Invalido' }
 
   /documentos/{id}:
     parameters: [ { $ref: '#/components/parameters/Id' } ]
@@ -198,23 +237,34 @@ paths:
       summary: Ver o descargar un archivo
       responses:
         '200': { description: Archivo, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
-        '404': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/MalFormada' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '404': { $ref: '#/components/responses/NoExiste' }
     delete:
       summary: Eliminar un archivo, según el estado
       responses:
         '204': { description: Eliminado }
-        '403': { $ref: '#/components/responses/Error' }
-        '409': { $ref: '#/components/responses/Error' }
+        '400': { $ref: '#/components/responses/MalFormada' }
+        '401': { $ref: '#/components/responses/SinSesion' }
+        '403': { $ref: '#/components/responses/SinPermiso' }
+        '404': { $ref: '#/components/responses/NoExiste' }
+        '409': { $ref: '#/components/responses/Conflicto' }
 
 components:
   securitySchemes:
-    sesion: { type: apiKey, in: cookie, name: JSESSIONID }
+    sesion: { type: apiKey, in: cookie, name: SOLICITUDES_SESION }
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
   responses:
     Usuario: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Usuario' } } } }
     Solicitud: { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/Solicitud' } } } }
-    Error: { description: Error, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    MalFormada: { description: "Petición mal formada: JSON ilegible, id que no es número o tipo de contenido equivocado (RN-57)", content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    SinSesion: { description: "Sin sesión, o el usuario ya no está activo (RN-01)", content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    SinPermiso: { description: "Sin token CSRF (RN-02), Gerencia (RN-03) o no le corresponde por rol o dueño (RN-04, RN-05)", content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NoExiste: { description: "No existe, o es un borrador ajeno (RN-06, RN-07)", content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflicto: { description: "El estado actual no lo permite (RN-30)", content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    MuyGrande: { description: "Los archivos superan 50 MB en total (RN-21)", content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Invalido: { description: "Datos inválidos; campos indica cada uno", content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   schemas:
     Rol: { type: string, enum: [EJECUTIVO, INGENIERO, GERENCIA] }
     Estado: { type: string, enum: [BORRADOR, OPORTUNIDAD, OBSERVADO, TRABAJANDO, ATENDIDO, ENVIADO, ADJUDICADO, PERDIDO, REVISION, DESCARTADO] }
@@ -245,8 +295,8 @@ components:
     Cliente:
       type: object
       description: >
-        En un cliente existente, documento y nombre no cambian; sector, correo y telefono se corrigen al
-        guardar una solicitud. Pendiente para GESTOR: si esa corrección también actualiza el ERP.
+        El documento identifica al cliente y no se corrige. Sector, correo y telefono se corrigen al guardar una solicitud, y también el
+        nombre si el origen es NUEVO; en uno de origen ERP el nombre está bloqueado. Pendiente para GESTOR: si esa corrección también actualiza el ERP.
       required: [numero_documento, nombre]
       properties:
         numero_documento: { type: string }
@@ -266,11 +316,11 @@ components:
       required: [cliente_numero_documento]
       properties:
         borrador: { type: boolean, default: false }
-        cliente_numero_documento: { type: string }
-        cliente_nombre: { type: string, description: Obligatorio si el cliente es nuevo; se ignora si ya existe }
+        cliente_numero_documento: { type: string, description: 'DNI de 8 dígitos o RUC de 11. En una solicitud registrada puede cambiar a otro cliente, salvo en una revisión (RN-28)' }
+        cliente_nombre: { type: string, maxLength: 200, description: Obligatorio si el cliente no existe; lo corrige si su origen es NUEVO y se ignora si es ERP }
         cliente_sector: { type: string, description: Uno de GET /sectores }
-        cliente_correo: { type: string, format: email }
-        cliente_telefono: { type: string, description: De 6 a 15 dígitos, pattern: '^\+?([ ()-]*[0-9]){6,15}[ ()-]*$' }
+        cliente_correo: { type: string, format: email, maxLength: 254, pattern: '^[^\s@]+@[^\s@]+\.[^\s@]+$' }
+        cliente_telefono: { type: string, maxLength: 30, description: De 6 a 15 dígitos, pattern: '^\+?([ ()-]*[0-9]){6,15}[ ()-]*$' }
         proyecto: { type: string, maxLength: 150 }
         asunto: { type: string, maxLength: 150 }
         descripcion: { type: string, maxLength: 4000 }
@@ -282,14 +332,21 @@ components:
         fecha_requerida: { type: string, format: date }
         prioridad: { $ref: '#/components/schemas/Prioridad' }
         evaluacion: { type: string, enum: [OPORTUNIDAD, DESCARTAR] }
-        motivo_descarte: { type: string }
-        archivos: { type: array, items: { type: string, format: binary } }
+        motivo_descarte: { type: string, maxLength: 1000 }
+        archivos: { $ref: '#/components/schemas/Archivos' }
+    Archivos:
+      type: array
+      maxItems: 10
+      description: >
+        Se agregan a los ya guardados. PDF, PNG, JPG, JPEG, WEBP, DOC, DOCX, XLS, XLSX, PPT o PPTX, en mayúsculas o minúsculas; hasta 10 MB cada uno (1 MB = 1 048 576 bytes),
+        nombre de hasta 255 caracteres, 10 archivos y 50 MB de archivos por petición.
+      items: { type: string, format: binary }
     Accion:
       type: object
       required: [accion]
       properties:
         accion: { type: string, enum: [ATENDER, OBSERVAR, REENVIAR, ELIMINAR_SELECCION, DESCARTAR, REASIGNAR] }
-        motivo: { type: string, description: Obligatorio en OBSERVAR y DESCARTAR }
+        motivo: { type: string, maxLength: 1000, description: Obligatorio en OBSERVAR y DESCARTAR }
         ingeniero_id: { type: integer, format: int64, description: Obligatorio en REASIGNAR }
     SolicitudResumen:
       type: object
@@ -357,6 +414,6 @@ components:
       type: object
       required: [codigo, mensaje]
       properties:
-        codigo: { type: string }
+        codigo: { type: string, example: ERROR_409, description: ERROR_ más el código HTTP }
         mensaje: { type: string }
         campos: { type: object, additionalProperties: { type: string } }
