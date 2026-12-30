@@ -27,6 +27,11 @@ public class UsuarioService {
         return usuarios.ingenierosActivos();
     }
 
+    /** RN-17. Vacío si el texto no es el id de un ingeniero activo. */
+    public Optional<Usuario> ingenieroActivo(String id) {
+        return usuarios.ingenierosActivos().stream().filter(u -> String.valueOf(u.id()).equals(id)).findFirst();
+    }
+
     /** RN-08 */
     Usuario deDemostracion(String correo) {
         return Optional.ofNullable(Textos.limpiar(correo)).flatMap(usuarios::activoPorCorreo)

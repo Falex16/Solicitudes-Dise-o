@@ -16,6 +16,10 @@ public class CatalogoService {
         return catalogos.sectores();
     }
 
+    public List<String> tiposOportunidad() {
+        return catalogos.tiposOportunidad();
+    }
+
     public List<Marca> marcas() {
         return catalogos.marcas();
     }

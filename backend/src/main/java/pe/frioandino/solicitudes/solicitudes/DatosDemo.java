@@ -1,8 +1,6 @@
 package pe.frioandino.solicitudes.solicitudes;
 
 import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -55,23 +53,17 @@ class DatosDemo implements ApplicationRunner {
     }
 
     @Override
-    public void run(ApplicationArguments args) throws IOException {
+    public void run(ApplicationArguments args) {
         cargar();
     }
 
-    void cargar() throws IOException {
-        List<String> escritos = new ArrayList<>();
-        try {
-            transaccion.executeWithoutResult(t -> {
-                if (!db.sql("SELECT EXISTS (SELECT 1 FROM usuario)").query(Boolean.class).single()) insertar(escritos);
-            });
-        } catch (RuntimeException e) {
-            for (String ruta : escritos) archivos.borrar(ruta);
-            throw e;
-        }
+    void cargar() {
+        transaccion.executeWithoutResult(t -> {
+            if (!db.sql("SELECT EXISTS (SELECT 1 FROM usuario)").query(Boolean.class).single()) insertar();
+        });
     }
 
-    private void insertar(List<String> escritos) {
+    private void insertar() {
         db.sql("""
                 INSERT INTO usuario (id, nombre, correo, rol, activo) OVERRIDING SYSTEM VALUE VALUES
                   (1, 'Ana Torres', 'ana@frioandino.test', 'EJECUTIVO', true),
@@ -110,10 +102,10 @@ class DatosDemo implements ApplicationRunner {
                 new Semilla(11, UNIVERSIDAD, "Aulas pabellón C", "VRF_VRV", "OPORTUNIDAD", "MEDIA", 9),
                 new Semilla(12, CLINICA, "Climatización de quirófanos", "VRF_VRV", "OPORTUNIDAD", "ALTA", 3),
                 new Semilla(null, UNIVERSIDAD, "Laboratorio de química", "VENTILACION_MECANICA", "BORRADOR", "MEDIA", 20));
-        semillas.forEach(s -> insertar(s, escritos));
+        semillas.forEach(this::insertar);
     }
 
-    private void insertar(Semilla s, List<String> escritos) {
+    private void insertar(Semilla s) {
         LocalDate hoy = LocalDate.now(reloj);
         List<String> pasos = s.pasos();
         long id = db.sql("""
@@ -131,8 +123,8 @@ class DatosDemo implements ApplicationRunner {
                 .query(Long.class).single();
         db.sql("INSERT INTO solicitud_tipo (solicitud_id, tipo_oportunidad) VALUES (?, ?)").params(id, s.tipo).update();
         db.sql("INSERT INTO solicitud_marca (solicitud_id, marca) VALUES (?, ?)").params(id, MARCA.get(s.tipo)).update();
-        documento(id, "Plano_general.pdf", "COMERCIAL", escritos);
-        documento(id, "Especificaciones.xlsx", "COMERCIAL", escritos);
+        documento(id, "Plano_general.pdf", "COMERCIAL");
+        documento(id, "Especificaciones.xlsx", "COMERCIAL");
 
         for (int i = 0; i < pasos.size(); i++) {
             String paso = pasos.get(i);
@@ -148,7 +140,7 @@ class DatosDemo implements ApplicationRunner {
             if (paso.equals("ATENDIDO")) {
                 db.sql("INSERT INTO seleccion (solicitud_id, asunto, descripcion) VALUES (?, 'Selección de equipos', ?)")
                         .params(id, "Equipos dimensionados según la carga térmica calculada.").update();
-                documento(id, "Seleccion_tecnica.pdf", "INGENIERIA", escritos);
+                documento(id, "Seleccion_tecnica.pdf", "INGENIERIA");
             }
             if (paso.equals("ENVIADO")) {
                 db.sql("""
@@ -157,20 +149,14 @@ class DatosDemo implements ApplicationRunner {
                           'Adjuntamos la cotización solicitada.', ?, ?, ?
                         FROM solicitud s JOIN cliente c ON c.id = s.cliente_id WHERE s.id = ?""")
                         .params(s.monto, s.moneda, cuando, id).update();
-                documento(id, "Cotizacion.pdf", "COTIZACION", escritos);
+                documento(id, "Cotizacion.pdf", "COTIZACION");
             }
         }
     }
 
-    private void documento(long solicitud, String nombre, String origen, List<String> escritos) {
-        try {
-            String ruta = archivos.guardar(new ByteArrayInputStream(PDF));
-            escritos.add(ruta);
-            db.sql("INSERT INTO documento (solicitud_id, nombre, ruta, origen) VALUES (?, ?, ?, ?)")
-                    .params(solicitud, nombre, ruta, origen).update();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+    private void documento(long solicitud, String nombre, String origen) {
+        db.sql("INSERT INTO documento (solicitud_id, nombre, ruta, origen) VALUES (?, ?, ?, ?)")
+                .params(solicitud, nombre, archivos.guardar(new ByteArrayInputStream(PDF)), origen).update();
     }
 
     private OffsetDateTime momento(LocalDate hoy, int dias) {

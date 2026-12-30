@@ -17,6 +17,10 @@ class CatalogoRepository {
         return db.sql("SELECT nombre FROM sector ORDER BY id").query(String.class).list();
     }
 
+    List<String> tiposOportunidad() {
+        return db.sql("SELECT codigo FROM tipo_oportunidad ORDER BY id").query(String.class).list();
+    }
+
     List<Marca> marcas() {
         return db.sql("""
                 SELECT m.nombre, array_agg(t.tipo_oportunidad ORDER BY t.id) AS tipos

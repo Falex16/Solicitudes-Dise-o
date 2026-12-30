@@ -11,9 +11,20 @@ spring:
   jackson:
     property-naming-strategy: SNAKE_CASE
     default-property-inclusion: non_null
+  servlet:
+    multipart:
+      # El service aplica los límites de RN-20 y RN-21; aquí queda margen para los textos.
+      max-file-size: 51MB
+      max-request-size: 51MB
 
 server:
   port: 8080
+  tomcat:
+    max-part-count: 50
+    # Un nombre de 255 caracteres con tildes no cabe en los 512 B por defecto.
+    max-part-header-size: 2KB
+    # Sin límite: si no, Tomcat corta la conexión y el navegador no recibe el 413.
+    max-swallow-size: -1
   servlet:
     session:
       timeout: 8h

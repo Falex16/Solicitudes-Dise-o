@@ -34,6 +34,10 @@ public class ErrorApi extends RuntimeException {
         return new ErrorApi(422, mensaje, campos);
     }
 
+    public static ErrorApi muyGrande() {
+        return new ErrorApi(413, "El envío supera 50 MB en total. Adjunta los archivos en partes.");
+    }
+
     static ErrorApi inesperado() {
         return new ErrorApi(500, "Ocurrió un error inesperado.");
     }

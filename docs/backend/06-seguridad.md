@@ -1,12 +1,12 @@
 # 06 · Seguridad en 6 capas
 
-`…` es `backend/src/main/java/pe/frioandino/solicitudes/`. El backend se construye por fases: las fases 1 y 2 cubren la base de datos, el usuario lector, la sesión, CSRF, CORS y el formato de los errores; lo demás fija dónde vivirá cada control.
+`…` es `backend/src/main/java/pe/frioandino/solicitudes/`. El backend se construye por fases: las fases 1 a 3 cubren la base de datos, el usuario lector, la sesión, CSRF, CORS, el formato de los errores, la lista, el registro y los archivos; lo demás fija dónde vivirá cada control.
 
 ## 1. Capas
 
 | # | Capa | Riesgo en este proyecto | Control | Dónde vive | Cómo se comprueba |
 |---|---|---|---|---|---|
-| 1 | Entrada | Un formulario con datos imposibles, un ejecutable renombrado o un archivo enorme | Tipos, longitudes, catálogos y archivos (RN-10 a RN-21); límites de Tomcat | contrato, `…/solicitudes/SolicitudService.java`, `application.yml` | una prueba 422 por campo y una 413 |
+| 1 | Entrada | Un formulario con datos imposibles, un ejecutable renombrado o un archivo enorme | Tipos, longitudes, catálogos y archivos (RN-10 a RN-21); límites de Tomcat | contrato, `…/solicitudes/Formulario.java`, `SolicitudService.java`, `…/config/WebConfig.java`, `application.yml` | una prueba 422 por campo y una 413 |
 | 1 | Entrada | Un archivo subido que se ejecuta o se abre como página | Nombre en disco propio (UUID), fuera de `src`; se entrega como `octet-stream`, `attachment` y `nosniff` | `…/solicitudes/ArchivoStorage.java`, `DocumentoController.java` | nombre `../../x.pdf` no sale de `UPLOADS_DIR` |
 | 1 | Entrada | Un error que revela SQL o rutas | 500 genérico; el detalle, solo en el registro | `…/config/ErroresHandler.java` | prueba que fuerza un fallo |
 | 2 | Identidad | Cualquiera elige cualquier rol | `POST /sesion` solo con el perfil `demo`, apagado por defecto y limitado a `127.0.0.1` | `…/usuarios/SesionDemoController.java` (`@Profile("demo")`), `application-demo.yml` | sin perfil, `POST /sesion` responde 401 |
@@ -36,18 +36,18 @@
 
 | Capa | Control | Estado |
 |---|---|---|
-| 1 | Cada endpoint valida tipos, longitudes, formatos y rangos | definido |
-| 1 | Fechas `YYYY-MM-DD` y enumeraciones cerradas | definido |
+| 1 | Cada endpoint valida tipos, longitudes, formatos y rangos | **cumplido** en lista, registro y archivos (`RegistroTest`, `DocumentoTest`); definido en atención y cotización |
+| 1 | Fechas `YYYY-MM-DD` y enumeraciones cerradas | **cumplido** (`RegistroTest`) |
 | 1 | 422 sin detalles internos | **cumplido** (`SeguridadTest`) |
 | 2 | Matriz rol → acción escrita | **cumplido** (`01-reglas-y-permisos.md` §4) |
 | 2 | Sin inicio de sesión: escrito y justificado | **cumplido** (ADR-0002) |
-| 2 | 401 y 403; ningún dato ajeno por cambiar un id | definido |
-| 3 | Reglas en el service | definido |
-| 3 | Transacción todo o nada | definido |
-| 3 | Totales, estados y fechas los calcula el servidor | definido |
-| 4 | Ninguna consulta une texto | definido |
+| 2 | 401 y 403; ningún dato ajeno por cambiar un id | **cumplido** en lo programado; la matriz completa, en la fase 5 |
+| 3 | Reglas en el service | **cumplido** en lo programado |
+| 3 | Transacción todo o nada | **cumplido** en registro y archivos (`DocumentoTest`) |
+| 3 | Totales, estados y fechas los calcula el servidor | **cumplido** en el registro (`RegistroTest`) |
+| 4 | Ninguna consulta une texto | **cumplido** (`ListaTest`) |
 | 4 | Usuario lector solo `SELECT` | **cumplido** (`LectorTest`) |
-| 4 | Solo datos ficticios | **cumplido** en el simulador; definido para la base |
+| 4 | Solo datos ficticios | **cumplido** (`DatosDemo`) |
 | 5 | `.env` ignorado y nunca subido | **cumplido** (historial revisado el 30-dic-2026) |
 | 5 | `.env.example` completo y sin valores | **cumplido** |
 | 5 | Ninguna clave en código, `CLAUDE.md` ni `PROMPTS.md` | **cumplido** |

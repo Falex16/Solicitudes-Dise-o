@@ -8,6 +8,7 @@ import java.net.HttpCookie;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
+import java.net.http.HttpRequest.BodyPublisher;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
@@ -41,9 +42,18 @@ public class Navegador {
     }
 
     public Respuesta pedirSinToken(String metodo, String ruta, String json, String... cabeceras) {
-        var peticion = HttpRequest.newBuilder(URI.create(raiz + ruta))
-                .method(metodo, json == null ? BodyPublishers.noBody() : BodyPublishers.ofString(json));
-        if (json != null) peticion.setHeader("Content-Type", "application/json");
+        return enviar(metodo, ruta, json == null ? BodyPublishers.noBody() : BodyPublishers.ofString(json),
+                json == null ? null : "application/json", cabeceras);
+    }
+
+    /** Envía el formulario como multipart/form-data. */
+    public Respuesta enviar(String metodo, String ruta, FormularioDePrueba f) {
+        return enviar(metodo, ruta, BodyPublishers.ofByteArray(f.bytes()), f.tipoDeContenido(), "X-XSRF-TOKEN", cookie("XSRF-TOKEN"));
+    }
+
+    private Respuesta enviar(String metodo, String ruta, BodyPublisher cuerpo, String tipoDeContenido, String... cabeceras) {
+        var peticion = HttpRequest.newBuilder(URI.create(raiz + ruta)).method(metodo, cuerpo);
+        if (tipoDeContenido != null) peticion.setHeader("Content-Type", tipoDeContenido);
         for (int i = 0; i < cabeceras.length; i += 2) peticion.setHeader(cabeceras[i], cabeceras[i + 1]);
         try {
             HttpResponse<String> r = http.send(peticion.build(), BodyHandlers.ofString());

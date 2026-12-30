@@ -1,0 +1,5 @@
+package pe.frioandino.solicitudes.solicitudes;
+
+enum Estado {
+    BORRADOR, OPORTUNIDAD, OBSERVADO, TRABAJANDO, ATENDIDO, ENVIADO, ADJUDICADO, PERDIDO, REVISION, DESCARTADO
+}

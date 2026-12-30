@@ -57,7 +57,7 @@ La guía supone FastAPI; el cambio está decidido en ADR-0001.
 | Propiedad | Valor | Por qué |
 |---|---|---|
 | `spring.servlet.multipart.max-file-size` | `51MB` | por defecto es 1 MB. El límite de 10 MB lo revisa el service, para responder 422 con su campo |
-| `spring.servlet.multipart.max-request-size` | `51MB` | por defecto es 10 MB. El service suma los archivos y aplica los 50 MB de RN-21; el margen es para los textos. Los dos casos responden el mismo 413 |
+| `spring.servlet.multipart.max-request-size` | `51MB` | por defecto es 10 MB. `WebConfig` suma los archivos y aplica los 50 MB de RN-21; el margen es para los textos. Los dos casos responden el mismo 413 |
 | `server.tomcat.max-part-count` | `50`, escrito | el formulario más grande tiene unas 35 partes, y el valor por defecto cambió entre parches de la 3.5 |
 | `server.tomcat.max-part-header-size` | `2KB` | por defecto 512 B: un nombre de 255 caracteres con tildes no cabría |
 | `server.tomcat.max-swallow-size` | `-1` | por defecto 2 MB: al rechazar algo mayor, Tomcat corta la conexión y el navegador no recibe el 413 |
