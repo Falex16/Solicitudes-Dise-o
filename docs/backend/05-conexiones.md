@@ -109,7 +109,7 @@ Está **apagado por defecto**. No hay variable para él en `.env.example`: se en
 | | Sin perfil | Con `demo` |
 |---|---|---|
 | `POST /sesion` | no existe; sin sesión todo responde 401 | elige un usuario de prueba sin clave |
-| Datos ficticios | no se cargan | se cargan si `usuario` está vacía |
+| Datos ficticios | no se cargan | se cargan si `usuario` está vacía, o de nuevo con `--reiniciar-datos` |
 | Dirección | — | `server.address=127.0.0.1`: solo este equipo |
 
 Sin el perfil nadie puede entrar. Es lo esperado hasta la migración a GESTOR, que traerá la identidad.
@@ -119,7 +119,10 @@ Sin el perfil nadie puede entrar. Es lo esperado hasta la migración a GESTOR, q
 | Para | Comando, dentro de `backend/` |
 |---|---|
 | Arrancar la demostración (crea las tablas) | `./mvnw spring-boot:run "-Dspring-boot.run.profiles=demo"` |
+| Volver a los datos del principio, con las fechas de hoy | `./mvnw spring-boot:run "-Dspring-boot.run.profiles=demo" "-Dspring-boot.run.arguments=--reiniciar-datos"` |
 | Probar | `./mvnw test` |
 | Frontend contra la API real | `$env:VITE_API='real'; npm run dev`, dentro de `frontend/` |
+
+El reinicio **borra todo lo registrado** (solicitudes, clientes, usuarios y sus archivos), carga los datos ficticios y deja la aplicación encendida. Hay que apagar antes el backend. Se niega, sin borrar nada, si la base no es `solicitudes_diseno` ni termina en `_test`, o si tiene algún usuario cuyo correo no sea `@frioandino.test`. Sin el perfil `demo` la opción no hace nada. Úsalo una vez; para los arranques normales, el comando de siempre.
 
 Las pruebas usan `DB_TEST_URL`, vacían y migran esa base al empezar y cargan sus propios datos. Si el nombre de la base no termina en `_test`, se niegan a correr. Los archivos van a `backend/target/uploads-pruebas`, no a `UPLOADS_DIR`. Nunca tocan `solicitudes_diseno`.

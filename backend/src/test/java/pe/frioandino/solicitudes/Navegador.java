@@ -36,6 +36,18 @@ public class Navegador {
         return pedir("GET", ruta, null);
     }
 
+    /** El cuerpo sin convertir, para comparar archivos. */
+    public byte[] descargar(String ruta) {
+        try {
+            return http.send(HttpRequest.newBuilder(URI.create(raiz + ruta)).build(), BodyHandlers.ofByteArray()).body();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
     public Respuesta pedir(String metodo, String ruta, String json) {
         String token = cookie("XSRF-TOKEN");
         return token == null || metodo.equals("GET") ? pedirSinToken(metodo, ruta, json) : pedirSinToken(metodo, ruta, json, "X-XSRF-TOKEN", token);

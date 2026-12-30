@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 import pe.frioandino.solicitudes.Navegador.Respuesta;
@@ -20,7 +21,7 @@ public abstract class ApiTest extends BaseDePruebas {
 
     @BeforeEach
     void cargarDatos() throws Exception {
-        datosDemo.run(null);
+        datosDemo.run(new DefaultApplicationArguments());
     }
 
     protected Navegador navegador() {

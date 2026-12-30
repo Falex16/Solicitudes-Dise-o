@@ -1,6 +1,7 @@
 package pe.frioandino.solicitudes.solicitudes;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -9,14 +10,21 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.io.Resource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Los mismos datos ficticios de frontend/src/mocks/datos.ts, con fechas relativas a hoy. Solo con el perfil demo y la base vacía. */
+/**
+ * Los mismos datos ficticios de frontend/src/mocks/datos.ts, con fechas relativas a hoy. Solo con el perfil demo y la base vacía,
+ * o con --reiniciar-datos, que antes borra lo que haya.
+ */
 @Component
 @Profile("demo")
 class DatosDemo implements ApplicationRunner {
@@ -27,6 +35,10 @@ class DatosDemo implements ApplicationRunner {
     private static final List<String> CAMINO = List.of("OPORTUNIDAD", "TRABAJANDO", "ATENDIDO", "ENVIADO");
     private static final Map<String, String> MARCA = Map.of(
             "VRF_VRV", "LG", "HVAC_R", "LG", "VENTILACION_MECANICA", "S&P", "REFRIGERACION", "Elgin");
+
+    static final String REINICIAR = "reiniciar-datos";
+
+    private static final Logger log = LoggerFactory.getLogger(DatosDemo.class);
 
     private static final byte[] PDF = """
             %PDF-1.4
@@ -44,17 +56,41 @@ class DatosDemo implements ApplicationRunner {
     private final TransactionTemplate transaccion;
     private final ArchivoStorage archivos;
     private final Clock reloj;
+    private final byte[] excel;
 
-    DatosDemo(JdbcClient db, TransactionTemplate transaccion, ArchivoStorage archivos, Clock reloj) {
+    DatosDemo(JdbcClient db, TransactionTemplate transaccion, ArchivoStorage archivos, Clock reloj,
+            @Value("classpath:demo/Especificaciones.xlsx") Resource excel) throws IOException {
         this.db = db;
         this.transaccion = transaccion;
         this.archivos = archivos;
         this.reloj = reloj;
+        this.excel = excel.getContentAsByteArray();
     }
 
     @Override
     public void run(ApplicationArguments args) {
-        cargar();
+        if (args.containsOption(REINICIAR)) reiniciar();
+        else cargar();
+    }
+
+    /** Borra todas las solicitudes, clientes y usuarios, con sus archivos, y vuelve a cargar los ficticios. Los catálogos quedan. */
+    private void reiniciar() {
+        transaccion.executeWithoutResult(t -> {
+            String base = db.sql("SELECT current_database()").query(String.class).single();
+            boolean ajenos = db.sql("SELECT EXISTS (SELECT 1 FROM usuario WHERE correo NOT LIKE '%@frioandino.test')").query(Boolean.class).single();
+            exigirBaseDeDemostracion(base, ajenos);
+            archivos.borrarAlConfirmar(db.sql("SELECT ruta FROM documento").query(String.class).list());
+            db.sql("""
+                    TRUNCATE historial_estado, cotizacion, seleccion, documento, solicitud_marca, solicitud_tipo, solicitud, cliente, usuario
+                    RESTART IDENTITY""").update();
+            insertar();
+            log.info("Datos de demostración reiniciados en {}", base);
+        });
+    }
+
+    static void exigirBaseDeDemostracion(String base, boolean hayUsuariosAjenos) {
+        if (!base.equals("solicitudes_diseno") && !base.endsWith("_test") || hayUsuariosAjenos)
+            throw new IllegalStateException("No se borró nada: %s no es la base de la demostración o tiene usuarios que no son de prueba.".formatted(base));
     }
 
     void cargar() {
@@ -156,7 +192,7 @@ class DatosDemo implements ApplicationRunner {
 
     private void documento(long solicitud, String nombre, String origen) {
         db.sql("INSERT INTO documento (solicitud_id, nombre, ruta, origen) VALUES (?, ?, ?, ?)")
-                .params(solicitud, nombre, archivos.guardar(new ByteArrayInputStream(PDF)), origen).update();
+                .params(solicitud, nombre, archivos.guardar(new ByteArrayInputStream(nombre.endsWith(".xlsx") ? excel : PDF)), origen).update();
     }
 
     private OffsetDateTime momento(LocalDate hoy, int dias) {

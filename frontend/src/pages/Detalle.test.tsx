@@ -130,7 +130,7 @@ test('recorre el flujo: atender, observar, reenviar, selección, cotizar, enviar
   const revisiones = within(screen.getByRole('region', { name: 'Revisiones' }))
   await u.click(revisiones.getByRole('link', { name: 'SOL-0012' }))
   expect(await screen.findByText('Pide menos equipos')).toBeTruthy()
-}, 20_000)
+})
 
 test('HU5 CA2: PERDIDO exige motivo y lo muestra con su comentario', async () => {
   const u = ver(5)

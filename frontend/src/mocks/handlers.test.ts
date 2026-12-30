@@ -193,3 +193,22 @@ test('más de 50 MB en total responde 413 y no guarda', async () => {
   expect([r.estado, r.cuerpo.codigo]).toEqual([413, 'ERROR_413'])
   expect(solicitudes).toHaveLength(antes)
 })
+
+const descargar = async (documento: number) => {
+  const r = await fetch(`http://localhost/api/documentos/${documento}`, { headers: { Cookie: `SIM_SESION=sim-${ANA}` } })
+  return new Uint8Array(await r.arrayBuffer())
+}
+
+test('el contenido de los archivos de ejemplo corresponde a su extensión', async () => {
+  const FIRMA: Record<string, string> = { pdf: '%PDF', xlsx: 'PK\x03\x04' }
+  for (const d of solicitudes.flatMap((s) => s.documentos)) {
+    const inicio = String.fromCharCode(...(await descargar(d.id)).slice(0, 4))
+    expect(inicio, d.nombre).toBe(FIRMA[d.nombre.split('.').pop()!])
+  }
+})
+
+test('un archivo subido se descarga idéntico, byte por byte', async () => {
+  const original = Uint8Array.from({ length: 70_000 }, (_, i) => (i * 31 + (i >> 8)) % 256)
+  const { cuerpo } = await pedir(ANA, 'POST', '/solicitudes', formulario({ ...NUEVA, archivos: new File([original], 'Medidas.xlsx') }))
+  expect(await descargar(cuerpo.documentos[0].id)).toEqual(original)
+})

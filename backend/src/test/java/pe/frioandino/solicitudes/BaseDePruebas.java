@@ -13,7 +13,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Base de las pruebas con PostgreSQL: usa DB_TEST_URL, migra desde cero al empezar y borra los datos tras cada prueba. */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
-        properties = {"spring.datasource.url=${DB_TEST_URL}", "UPLOADS_DIR=target/uploads-pruebas"})
+        properties = {"spring.datasource.url=${DB_TEST_URL}", "UPLOADS_DIR=target/uploads-pruebas",
+                // No espera al disco en cada commit: son datos desechables y con el disco ocupado la batería tardaba varios minutos.
+                "spring.datasource.hikari.connection-init-sql=SET synchronous_commit = off"})
 @Import(BaseDePruebas.MigrarDesdeCero.class)
 public abstract class BaseDePruebas {
 

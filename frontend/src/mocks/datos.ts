@@ -1,5 +1,6 @@
 // Datos ficticios en memoria: al recargar la página se reinician.
 import type { Esquemas } from '../api/cliente'
+import excel from './Especificaciones.xlsx?inline'
 import { dia } from './reglas'
 
 type Detalle = Esquemas['Solicitud']
@@ -71,8 +72,10 @@ endstream endobj
 5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj
 trailer<</Root 1 0 R>>
 %%EOF`
+/** El mismo libro de Excel que usa el backend en su demostración. */
+const EXCEL = Uint8Array.from(atob(excel.split(',')[1]), (c) => c.charCodeAt(0))
 
-export const documento = (nombre: string, origen: Origen, contenido = new Blob([PDF])): Documento => ({
+export const documento = (nombre: string, origen: Origen, contenido = new Blob([nombre.endsWith('.xlsx') ? EXCEL : PDF])): Documento => ({
   id: nuevoId(),
   nombre,
   origen,

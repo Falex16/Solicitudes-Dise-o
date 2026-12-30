@@ -97,6 +97,15 @@ class DocumentoTest extends ApiTest {
         assertThat(URLDecoder.decode(cabecera.substring(cabecera.indexOf("UTF-8''") + 7), StandardCharsets.UTF_8)).isEqualTo("Plano ñandú 1.pdf");
     }
 
+    /** Con todos los valores de byte: nada lo lee como texto ni le cambia los saltos de línea. */
+    @Test
+    void loSubidoSeDescargaIdenticoByteABytes() {
+        byte[] original = new byte[300_000];
+        for (int i = 0; i < original.length; i++) original[i] = (byte) (i * 31 + i / 256);
+        JsonNode s = registrar(completo().sin("archivos").archivo("Medidas.xlsx", original)).cuerpo();
+        assertThat(como("diego").descargar("/api/documentos/" + s.path("documentos").get(0).path("id").asLong())).isEqualTo(original);
+    }
+
     /** El nombre solo se guarda en la base: en el disco se usa un UUID. */
     @Test
     void unNombreConRutasNoSaleDeLaCarpeta() {
